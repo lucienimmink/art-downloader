@@ -33,7 +33,7 @@ Add any of these to your `.env` file any value will do
 - `PRINT_ALBUMS_WITHOUT_ART` will print a list of all albums that have no source for their MBID
 - `DAEMON_MODE` output minimal progress to output folder in the file `progress.txt`
 
-> Tip: you can export the output of `PRINT_ARTISTS` and `PRINT_ALBUMS` to a file. For example: `npm run start > albums.txt`
+> Tip: you can export the output of `PRINT_ARTISTS` and `PRINT_ALBUMS` to a file. For example: `pnpm start > albums.txt`
 
 ## Performance
 

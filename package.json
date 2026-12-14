@@ -10,6 +10,7 @@
     "modules"
   ],
   "type": "module",
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "lint:prettier": "prettier \"**/*.js\" --check --ignore-path .gitignore",
     "format:prettier": "prettier \"**/*.js\" --write --ignore-path .gitignore",
@@ -18,7 +19,7 @@
     "dev": "node --env-file=.env index.js",
     "start": "node --env-file=.env index.js",
     "postversion": "git push --follow-tags",
-    "prepare": "husky install"
+    "prepare": "husky"
   },
   "repository": {
     "type": "git",
@@ -52,6 +53,11 @@
     "prettier": "^3.10.2"
   },
   "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12.29.0",
+      "onFail": "error"
+    },
     "runtime": {
       "name": "node",
       "version": "^26.15.0",

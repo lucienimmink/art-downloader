@@ -117,3 +117,10 @@ output/art/*.png
 output/art/*.jpg
 output/art/*.jpeg
 output/art/*.webp
+
+# Only pnpm is used in this project
+package-lock.json
+npm-shrinkwrap.json
+yarn.lock
+bun.lock
+bun.lockb
