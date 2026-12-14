@@ -1,4 +1,3 @@
-import fetch from 'node-fetch';
 import ora from 'ora';
 import { styleText } from 'node:util';
 import { asyncForEach, sleep } from './helpers.js';
@@ -326,7 +325,7 @@ export const downloadImageForMBIDs = async (map, daemonMode = false) => {
             const error = new Error(`Image server returned HTTP ${res.status}`);
             error.status = res.status;
             error.retryAfter = res.headers.get('retry-after');
-            res.body?.destroy();
+            await res.body?.cancel();
             throw error;
           }
           await writeBlob(key, res, url);
@@ -340,7 +339,11 @@ export const downloadImageForMBIDs = async (map, daemonMode = false) => {
               'ECONNREFUSED',
               'EPIPE',
               'EAI_AGAIN',
-            ].includes(error.code) ||
+              'UND_ERR_SOCKET',
+              'UND_ERR_CONNECT_TIMEOUT',
+              'UND_ERR_HEADERS_TIMEOUT',
+              'UND_ERR_BODY_TIMEOUT',
+            ].includes(error.code ?? error.cause?.code) ||
             error.name === 'AbortError';
           if (!retryable || attempt === 3) {
             console.warn(
