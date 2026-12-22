@@ -66,52 +66,14 @@ export const writeStatus = async (newStatus, forced = false) => {
   locked = false;
 };
 
-const isMissing = value =>
-  value === null || value === undefined || value === '';
-
-const lookupMBID = (map, name) => {
-  if (isMissing(name)) return null;
-  const mbid = map.get(name);
-  return isMissing(mbid) ? null : mbid;
-};
-
-// fill a list of MBIDs that runs parallel to a list of names; existing values
-// are kept, missing values are looked up and unknown values stay null so the
-// indexes keep matching the names
-const fillMBIDList = (names, mbids, map) => {
-  const existing = Array.isArray(mbids) ? mbids : [];
-  return names.map((name, i) =>
-    isMissing(existing[i]) ? lookupMBID(map, name) : existing[i],
-  );
-};
-
 export const updateData = async (obj, artists, albums) => {
   obj.forEach(entry => {
-    if (isMissing(entry.artistmbid)) {
-      entry.artistmbid = lookupMBID(artists, entry.artist);
+    const key = `${entry.artist}|||${entry.album}`;
+    if (artists.has(entry.artist)) {
+      entry.artistmbid = artists.get(entry.artist);
     }
-    if (Array.isArray(entry.artists) && entry.artists.length > 0) {
-      entry.artistmbids = fillMBIDList(
-        entry.artists,
-        entry.artistmbids,
-        artists,
-      );
-    }
-    if (Array.isArray(entry.albumartists) && entry.albumartists.length > 0) {
-      entry.albumartistmbids = fillMBIDList(
-        entry.albumartists,
-        entry.albumartistmbids,
-        artists,
-      );
-    }
-    const key = `${entry.albumartist || entry.artist}|||${entry.album}`;
-    if (isMissing(entry.albummbid) && albums.has(key)) {
-      try {
-        const mbid = JSON.parse(albums.get(key))?.mbid;
-        if (!isMissing(mbid)) entry.albummbid = mbid;
-      } catch {
-        // invalid cache entry, leave the album MBID empty
-      }
+    if (albums.has(key)) {
+      entry.albummbid = JSON.parse(albums.get(key))?.mbid;
     }
   });
   const json = JSON.stringify(obj);

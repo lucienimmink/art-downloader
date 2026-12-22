@@ -8,7 +8,7 @@ const waitForHost = async resource => {
     return;
   }
 
-  const interval = host === 'musicbrainz.org' ? 1000 : 100;
+  const interval = 100;
   const limiter = hostLimiters.get(host) || {
     tail: Promise.resolve(),
     nextRequestAt: 0,

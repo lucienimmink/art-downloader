@@ -5,7 +5,6 @@ import {
   removeDeletedEntriesFromCacheMap,
 } from './read.js';
 import {
-  getMBID,
   getArtForArtists,
   downloadImageForMBIDs,
   getArtForAlbums,
@@ -58,22 +57,22 @@ const readData = async (data, type, print = true) => {
   if (print)
     console.log(`\tCached: ${styleText('green', cachedMap.size.toString())}`);
 
-  // values already present in the music file win over the cache, the cache
-  // fills in the rest
+  // MBIDs from the music file win; the cache fills in the rest
   const merged = new Map([...map, ...cachedMap]);
   map.forEach((value, key) => {
-    if (value !== null && value !== undefined && value !== '') {
-      merged.set(key, value);
-    }
+    if (value) merged.set(key, value);
   });
-  return merged;
+  return { map: merged, cachedMap };
 };
+// in turbo mode only entries that are not cached yet are processed
+const newEntries = (map, cachedMap) =>
+  new Map([...map].filter(([key]) => !cachedMap.get(key)));
+
 const handleArtists = async (data, isTurbo = false, daemonMode = false) => {
-  const map = await readData(data, 'artists', !daemonMode);
-  const newMBIDs = await getMBID(map, 'artists', isTurbo, daemonMode);
+  const { map, cachedMap } = await readData(data, 'artists', !daemonMode);
   await writeMap(map, 'artists');
   const { mBIDToUrlMap, artistsWithoutArt } = await getArtForArtists(
-    isTurbo ? newMBIDs : map,
+    isTurbo ? newEntries(map, cachedMap) : map,
     isTurbo,
     daemonMode,
   );
@@ -94,11 +93,10 @@ const handleArtists = async (data, isTurbo = false, daemonMode = false) => {
 };
 
 const handleAlbums = async (data, isTurbo = false, daemonMode = false) => {
-  const map = await readData(data, 'albums', !daemonMode);
-  const newMBIDs = await getMBID(map, 'albums', isTurbo, daemonMode);
+  const { map, cachedMap } = await readData(data, 'albums', !daemonMode);
   await writeMap(map, 'albums');
   const { mBIDToUrlMapForAlbums, albumsWithoutArt } = await getArtForAlbums(
-    isTurbo ? newMBIDs : map,
+    isTurbo ? newEntries(map, cachedMap) : map,
     isTurbo,
     daemonMode,
   );
@@ -156,12 +154,12 @@ export const handle = async (
       await handleAlbums(data, isTurbo, daemonMode);
       break;
     case 'update':
-      const artists = await readData(data, 'artists', false);
-      const albums = await readData(data, 'albums', false);
+      const { map: artists } = await readData(data, 'artists', false);
+      const { map: albums } = await readData(data, 'albums', false);
       await handleUpdate(JSON.parse(data), artists, albums, daemonMode);
       break;
     case 'writeSource':
-      const paths = await readData(data, 'path', false);
+      const { map: paths } = await readData(data, 'path', false);
       handleWriteSource(paths, daemonMode);
       break;
     default:

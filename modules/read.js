@@ -94,43 +94,19 @@ export const removeDeletedEntriesFromCacheMap = (map, cache) => {
   });
 };
 
-const isKnown = value => value !== null && value !== undefined && value !== '';
-
-const addArtist = (map, name, mbid = null) => {
-  if (!isKnown(name)) return;
-  // keep an already known MBID; only fill in what is missing
-  if (!isKnown(map.get(name))) map.set(name, isKnown(mbid) ? mbid : null);
+const extractArtistFromLine = ({ albumartist, artist, artistmbid }, map) => {
+  const name = albumartist || artist;
+  // artistmbid belongs to `artist`, so only use it when that is the key
+  const mbid = name === artist && artistmbid ? artistmbid : null;
+  if (!map.get(name)) map.set(name, mbid);
 };
-
-const extractArtistFromLine = (
-  {
-    albumartist,
-    artist,
-    artists,
-    albumartists,
-    artistmbid,
-    artistmbids,
-    albumartistmbids,
-  },
+const extractAlbumFromLine = (
+  { albumartist, artist, album, albummbid },
   map,
 ) => {
-  const artistList = Array.isArray(artists) ? artists : [];
-  const albumArtistList = Array.isArray(albumartists) ? albumartists : [];
-  const artistMBIDs = Array.isArray(artistmbids) ? artistmbids : [];
-  const albumArtistMBIDs = Array.isArray(albumartistmbids)
-    ? albumartistmbids
-    : [];
-
-  artistList.forEach((name, i) => addArtist(map, name, artistMBIDs[i]));
-  albumArtistList.forEach((name, i) =>
-    addArtist(map, name, albumArtistMBIDs[i]),
-  );
-  // artistmbid belongs to `artist` only when there is a single artist
-  addArtist(map, artist, artistList.length <= 1 ? artistmbid : null);
-  addArtist(map, albumartist);
-};
-const extractAlbumFromLine = ({ albumartist, artist, album }, map) => {
-  map.set(`${albumartist || artist}|||${album}`, null);
+  const key = `${albumartist || artist}|||${album}`;
+  const mbid = albummbid ? JSON.stringify({ mbid: albummbid }) : null;
+  if (!map.get(key)) map.set(key, mbid);
 };
 const extractAlbumPathFromLine = ({ path, albummbid }, map) => {
   if (!SOURCE_BASE) {
