@@ -18,7 +18,6 @@ const {
   PRINT_ARTISTS,
   PRINT_ALBUMS_WITHOUT_ART,
   PRINT_ALBUMS,
-  UPDATE_LIB,
   WRITE_SOURCE,
   TURBO_MODE,
   DAEMON_MODE,
@@ -49,11 +48,6 @@ readPackage().then(async ({ name, version }) => {
     printTable(list, printtype, printFilter);
     process.exit(0);
   }
-  if (UPDATE_LIB) {
-    const data = await readMusicFile();
-    await handle(data, 'update', TURBO_MODE, DAEMON_MODE);
-    process.exit(0);
-  }
   if (WRITE_SOURCE) {
     const data = await readMusicFile();
     await handle(data, 'writeSource', TURBO_MODE, DAEMON_MODE);
@@ -68,7 +62,6 @@ readPackage().then(async ({ name, version }) => {
   if (!SKIPALBUMS) {
     await handle(data, 'albums', TURBO_MODE, DAEMON_MODE);
   }
-  await handle(data, 'update', TURBO_MODE, DAEMON_MODE);
   await handle(data, 'writeSource', TURBO_MODE, DAEMON_MODE);
   const stop = new Date().getTime();
   if (!DAEMON_MODE)

@@ -3,7 +3,7 @@ import * as fsSync from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { styleText } from 'node:util';
 
-const { ART_FOLDER, MUSIC_FILE, OUTPUT_FOLDER } = process.env;
+const { ART_FOLDER, OUTPUT_FOLDER } = process.env;
 
 const output_folder = OUTPUT_FOLDER || './output';
 const art_folder = ART_FOLDER || `${output_folder}/art`;
@@ -64,20 +64,6 @@ export const writeStatus = async (newStatus, forced = false) => {
   const json = JSON.stringify(newStatus);
   await fs.writeFile(`${output_folder}/status.json`, json);
   locked = false;
-};
-
-export const updateData = async (obj, artists, albums) => {
-  obj.forEach(entry => {
-    const key = `${entry.artist}|||${entry.album}`;
-    if (artists.has(entry.artist)) {
-      entry.artistmbid = artists.get(entry.artist);
-    }
-    if (albums.has(key)) {
-      entry.albummbid = JSON.parse(albums.get(key))?.mbid;
-    }
-  });
-  const json = JSON.stringify(obj);
-  return await fs.writeFile(MUSIC_FILE || `src/node-music.json`, json);
 };
 
 export const updateWriteSource = (paths, daemonMode = false) => {

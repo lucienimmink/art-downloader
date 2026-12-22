@@ -9,12 +9,7 @@ import {
   downloadImageForMBIDs,
   getArtForAlbums,
 } from './fetch.js';
-import {
-  writeMap,
-  updateData,
-  updateWriteSource,
-  writeStatus,
-} from './write.js';
+import { writeMap, updateWriteSource, writeStatus } from './write.js';
 
 export const asyncForEach = async (array, callback) => {
   const configuredLimit = Number.parseInt(
@@ -116,14 +111,6 @@ const handleAlbums = async (data, isTurbo = false, daemonMode = false) => {
   await writeMap(albumsWithoutArt, 'albums-without-art');
 };
 
-const handleUpdate = async (data, artists, albums, daemonMode = false) => {
-  try {
-    return updateData(data, artists, albums, daemonMode);
-  } catch (e) {
-    console.error(e);
-  }
-};
-
 const handleWriteSource = (paths, daemonMode = false) => {
   try {
     return updateWriteSource(paths, daemonMode);
@@ -152,11 +139,6 @@ export const handle = async (
       break;
     case 'albums':
       await handleAlbums(data, isTurbo, daemonMode);
-      break;
-    case 'update':
-      const { map: artists } = await readData(data, 'artists', false);
-      const { map: albums } = await readData(data, 'albums', false);
-      await handleUpdate(JSON.parse(data), artists, albums, daemonMode);
       break;
     case 'writeSource':
       const { map: paths } = await readData(data, 'path', false);
