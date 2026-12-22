@@ -2,6 +2,7 @@ import { styleText } from 'node:util';
 import {
   readJSON,
   populateMap,
+  populateAlbumKeyMap,
   removeDeletedEntriesFromCacheMap,
 } from './read.js';
 import {
@@ -90,11 +91,20 @@ const handleArtists = async (data, isTurbo = false, daemonMode = false) => {
 const handleAlbums = async (data, isTurbo = false, daemonMode = false) => {
   const { map, cachedMap } = await readData(data, 'albums', !daemonMode);
   await writeMap(map, 'albums');
-  const { mBIDToUrlMapForAlbums, albumsWithoutArt } = await getArtForAlbums(
-    isTurbo ? newEntries(map, cachedMap) : map,
-    isTurbo,
-    daemonMode,
-  );
+  const { mBIDToUrlMapForAlbums, albumsWithoutArt, foundByName } =
+    await getArtForAlbums(
+      isTurbo ? newEntries(map, cachedMap) : map,
+      isTurbo,
+      daemonMode,
+      populateAlbumKeyMap(data),
+    );
+  if (foundByName.size !== 0) {
+    // keep the URLs of albums without an ID, so a later run doesn't search again
+    foundByName.forEach((url, key) =>
+      map.set(key, JSON.stringify({ mbid: '', url })),
+    );
+    await writeMap(map, 'albums');
+  }
   if (mBIDToUrlMapForAlbums.size !== 0) {
     if (!daemonMode)
       console.log(

@@ -1,6 +1,10 @@
 import { styleText } from 'node:util';
 import { readPackage } from 'read-pkg';
-import { readMusicFile, readOutputfile } from './modules/read.js';
+import {
+  readMusicFile,
+  parseMusicFile,
+  readOutputfile,
+} from './modules/read.js';
 import { printTable } from './modules/print.js';
 import timeSpan from './modules/hms.js';
 import { handle } from './modules/helpers.js';
@@ -22,6 +26,17 @@ const {
   TURBO_MODE,
   DAEMON_MODE,
 } = process.env;
+
+const loadMusic = async () => {
+  try {
+    return parseMusicFile(await readMusicFile());
+  } catch (error) {
+    console.error(styleText('red', error.message));
+    if (DAEMON_MODE)
+      await writeStatus({ status: 'error', error: error.message }, true);
+    process.exit(1);
+  }
+};
 
 readPackage().then(async ({ name, version }) => {
   if (!DAEMON_MODE)
@@ -49,13 +64,13 @@ readPackage().then(async ({ name, version }) => {
     process.exit(0);
   }
   if (WRITE_SOURCE) {
-    const data = await readMusicFile();
+    const data = await loadMusic();
     await handle(data, 'writeSource', TURBO_MODE, DAEMON_MODE);
     process.exit(0);
   }
 
   const start = new Date().getTime();
-  const data = await readMusicFile();
+  const data = await loadMusic();
   if (!SKIPARTISTS) {
     await handle(data, 'artists', TURBO_MODE, DAEMON_MODE);
   }

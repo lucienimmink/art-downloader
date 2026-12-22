@@ -1,10 +1,28 @@
 import * as fs from 'node:fs/promises';
 import { styleText } from 'node:util';
 
-const { MUSIC_FILE, SOURCE_BASE } = process.env;
+// MusicBrainz' own ID for "Various Artists"; it has no art
+export const VARIOUS_ARTISTS_MBID = '89ad4ac3-39f7-470e-963a-56509c546377';
+
+export const FORMAT_1_MESSAGE =
+  'This is a format 1 music file; art-downloader 2 needs scanner.py 3 or later';
 
 export const readMusicFile = async () => {
-  return await fs.readFile(MUSIC_FILE || `src/node-music.json`, 'utf8');
+  return await fs.readFile(
+    process.env.MUSIC_FILE || `src/node-music.v2.json`,
+    'utf8',
+  );
+};
+
+export const parseMusicFile = text => {
+  const music = JSON.parse(text);
+  if (Array.isArray(music)) throw new Error(FORMAT_1_MESSAGE);
+  if (music?.version !== 2) {
+    throw new Error(
+      `Unsupported music file format ${music?.version}; art-downloader 2 reads format 2 from scanner.py 3 or later`,
+    );
+  }
+  return music;
 };
 
 export const readOutputfile = async (type, filter = '') => {
@@ -34,53 +52,72 @@ export const readJSON = async type => {
   }
 };
 
-export const populateArtistMap = data => {
+export const albumMapKey = ({ credit, title }) =>
+  `${credit ?? ''}|||${title ?? ''}`;
+
+// artist name → mbid, or null without one
+export const populateArtistMap = music => {
   const map = new Map();
-  for (const line of JSON.parse(data)) {
-    extractArtistFromLine(line, map);
-  }
-  if (map.has(null)) {
-    map.delete(null);
+  for (const { name, mbid } of Object.values(music.artists ?? {})) {
+    if (!name || mbid === VARIOUS_ARTISTS_MBID) continue;
+    // two artists of one name: keep the one with an ID
+    if (!map.get(name)) map.set(name, mbid || null);
   }
   return map;
 };
 
-export const populateAlbumMap = data => {
+// `credit|||title` → JSON.stringify({ mbid }), or null without one
+export const populateAlbumMap = music => {
   const map = new Map();
-  for (const line of JSON.parse(data)) {
-    extractAlbumFromLine(line, map);
-  }
-  if (map.has(null)) {
-    map.delete(null);
+  for (const album of Object.values(music.albums ?? {})) {
+    const key = albumMapKey(album);
+    const value = album.mbid ? JSON.stringify({ mbid: album.mbid }) : null;
+    if (!map.get(key)) map.set(key, value);
   }
   return map;
 };
 
-export const populateAlbumPathMap = data => {
+// `credit|||title` → album key, for albums without mbid
+export const populateAlbumKeyMap = music => {
   const map = new Map();
-  for (const line of JSON.parse(data)) {
-    extractAlbumPathFromLine(line, map);
-  }
-  if (map.has(null)) {
-    map.delete(null);
-  }
-  if (map.has('')) {
-    map.delete('');
-  }
-  if (map.has(undefined)) {
-    map.delete(undefined);
+  for (const [albumKey, album] of Object.entries(music.albums ?? {})) {
+    if (album.mbid) continue;
+    const key = albumMapKey(album);
+    if (!map.has(key)) map.set(key, albumKey);
   }
   return map;
 };
 
-export const populateMap = (data, type) => {
+export const joinSourcePath = (sourceBase, folder) =>
+  folder ? `${sourceBase.replace(/\/+$/, '')}/${folder}` : sourceBase;
+
+// album mbid (or album key without one) → folder of the album
+export const populateAlbumPathMap = (
+  music,
+  sourceBase = process.env.SOURCE_BASE,
+) => {
+  if (!sourceBase) {
+    console.warn(
+      `\t${styleText('red', 'SOURCE_BASE')} not set, see ${styleText('yellow', 'README.md')}`,
+    );
+    process.exit(1);
+  }
+  const map = new Map();
+  for (const [albumKey, album] of Object.entries(music.albums ?? {})) {
+    if (typeof album.folder !== 'string') continue;
+    map.set(album.mbid || albumKey, joinSourcePath(sourceBase, album.folder));
+  }
+  return map;
+};
+
+export const populateMap = (music, type) => {
   switch (type) {
     case 'artists':
-      return populateArtistMap(data);
+      return populateArtistMap(music);
     case 'albums':
-      return populateAlbumMap(data);
+      return populateAlbumMap(music);
     case 'path':
-      return populateAlbumPathMap(data);
+      return populateAlbumPathMap(music);
     default:
       console.warn(`\tCannot handle type ${styleText('red', type)}`);
   }
@@ -92,31 +129,4 @@ export const removeDeletedEntriesFromCacheMap = (map, cache) => {
       cache.delete(key);
     }
   });
-};
-
-const extractArtistFromLine = ({ albumartist, artist, artistmbid }, map) => {
-  const name = albumartist || artist;
-  // artistmbid belongs to `artist`, so only use it when that is the key
-  const mbid = name === artist && artistmbid ? artistmbid : null;
-  if (!map.get(name)) map.set(name, mbid);
-};
-const extractAlbumFromLine = (
-  { albumartist, artist, album, albummbid },
-  map,
-) => {
-  const key = `${albumartist || artist}|||${album}`;
-  const mbid = albummbid ? JSON.stringify({ mbid: albummbid }) : null;
-  if (!map.get(key)) map.set(key, mbid);
-};
-const extractAlbumPathFromLine = ({ path, albummbid }, map) => {
-  if (!SOURCE_BASE) {
-    console.warn(
-      `\t${styleText('red', 'SOURCE_BASE')} not set, see ${styleText('yellow', 'README.md')}`,
-    );
-    process.exit(1);
-  }
-  map.set(
-    albummbid,
-    `${SOURCE_BASE}${path.substring(0, path.lastIndexOf('/'))}`,
-  );
 };

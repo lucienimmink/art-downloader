@@ -1,0 +1,83 @@
+{
+  "version": 2,
+  "generated": 1766400000000,
+  "artists": {
+    "5a1f0c2b3d4e5f60": {
+      "name": "The Gathering",
+      "mbid": "5f5e87f9-9eca-44b9-97c6-34694b44a9a1"
+    },
+    "a7f3c1d2e4b5a6c7": {
+      "name": "Anneke van Giersbergen",
+      "mbid": "1f2e3d4c-5b6a-4978-8a9b-0c1d2e3f4a5b"
+    },
+    "c19e0b2a3d4f5e6a": { "name": "Danny Cavanagh" },
+    "9f8e7d6c5b4a3921": {
+      "name": "Various Artists",
+      "mbid": "89ad4ac3-39f7-470e-963a-56509c546377"
+    },
+    "0d1c2b3a49586776": { "name": "Lone Demo Band" }
+  },
+  "albums": {
+    "1a2b3c4d5e6f7081": {
+      "title": "Afterwords",
+      "year": "2013",
+      "credit": "The Gathering",
+      "artists": ["5a1f0c2b3d4e5f60"],
+      "compilation": false,
+      "mbid": "286cb9bf-e3f0-4a14-a180-7d86f7e51147",
+      "folder": "The Gathering/The Gathering - Afterwords {2013-Album}",
+      "tracks": [
+        { "id": "e1d2c3b4a5968778", "disc": 1, "number": 1, "title": "S.I.B.A.L.D.", "file": "01 - S.I.B.A.L.D..mp3", "type": "mp3" },
+        { "id": "e1d2c3b4a5968779", "disc": 1, "number": 2, "title": "Echoes Keep Growing", "file": "02 - Echoes Keep Growing.mp3", "type": "mp3" }
+      ]
+    },
+    "f0e1d2c3b4a59687": {
+      "title": "Live in Tilburg",
+      "year": "2010",
+      "credit": "The Gathering",
+      "artists": ["5a1f0c2b3d4e5f60"],
+      "compilation": false,
+      "folder": "The Gathering/Live in Tilburg",
+      "tracks": [
+        { "id": "d1c2b3a495867701", "disc": 1, "number": 1, "title": "Intro", "file": "01 - Intro.flac", "type": "flac" }
+      ]
+    },
+    "b2d07e1f3a5c9d8b": {
+      "title": "In Parallel",
+      "year": "2009",
+      "credit": "Anneke van Giersbergen & Danny Cavanagh",
+      "artists": ["a7f3c1d2e4b5a6c7", "c19e0b2a3d4f5e6a"],
+      "compilation": false,
+      "mbid": "7c6b5a49-3827-4615-a0f9-e8d7c6b5a493",
+      "folder": "Anneke/In Parallel",
+      "tracks": [
+        { "id": "5e9b3c9caec5e269", "disc": 1, "number": 1, "title": "Feel Alive", "file": "01 - Feel Alive.flac", "type": "flac" }
+      ]
+    },
+    "c3d4e5f60718293a": {
+      "title": "Dutch Metal Anthology",
+      "year": "2005",
+      "credit": "Various Artists",
+      "artists": ["9f8e7d6c5b4a3921"],
+      "compilation": true,
+      "mbid": "4d3c2b1a-0f9e-48d7-b6a5-948372615a0b",
+      "folder": "Various Artists/Dutch Metal Anthology",
+      "tracks": [
+        { "id": "a1b2c3d4e5f60711", "disc": 1, "number": 1, "title": "First", "file": "CD1/01 - First.mp3", "type": "mp3" },
+        { "id": "a1b2c3d4e5f60712", "disc": 2, "number": 1, "title": "Second", "file": "CD2/01 - Second.mp3", "type": "mp3" }
+      ]
+    },
+    "d4e5f60718293a4b": {
+      "title": "Demo Tape",
+      "year": "1999",
+      "credit": "Lone Demo Band",
+      "artists": ["0d1c2b3a49586776"],
+      "compilation": false,
+      "mbid": "8e7d6c5b-4a39-4281-9f0e-1d2c3b4a5968",
+      "folder": "",
+      "tracks": [
+        { "id": "b1c2d3e4f5061728", "disc": 1, "number": 1, "title": "Demo", "file": "01 - Demo.mp3", "type": "mp3" }
+      ]
+    }
+  }
+}

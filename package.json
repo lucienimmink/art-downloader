@@ -15,6 +15,7 @@
     "lint:prettier": "prettier \"**/*.js\" --check --ignore-path .gitignore",
     "format:prettier": "prettier \"**/*.js\" --write --ignore-path .gitignore",
     "lint": "pnpm run lint:prettier",
+    "test": "node --test",
     "format": "pnpm run format:prettier",
     "dev": "node --env-file=.env index.js",
     "start": "node --env-file=.env index.js",

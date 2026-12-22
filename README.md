@@ -1,17 +1,19 @@
 # Art-downloader
 
-Download artist art based on their [MBID](https://musicbrainz.org/). This Node.js program reads a JSON-based music file as used by [JSMusicDB](https://www.jsmusicd.com), whose structure is based on [scanner.py](https://github.com/lucienimmink/scanner.py). MBIDs are read from the music file (`artistmbid`, `albummbid`); this program does not look them up. For each artist and album with an MBID, providers such as [fanart](https://fanart.tv/) and [Deezer](https://www.deezer.com/) are queried to find art.
+Download artist and album art based on their [MBID](https://musicbrainz.org/). This Node.js program reads the music file written by [scanner.py](https://github.com/lucienimmink/scanner.py) 3 or later (format 2, `node-music.v2.json`), as used by [JSMusicDB](https://www.jsmusicd.com). MBIDs are the `mbid` of each artist and album in the music file; this program does not look them up and never writes to the music file. For each artist and album with an MBID, providers such as [fanart](https://fanart.tv/) and [Deezer](https://www.deezer.com/) are queried to find art. Albums without an MBID get art by name from Deezer and Last.fm. Artists without an MBID are skipped.
+
+art-downloader 2 does not read format 1 (`node-music.json`, written by scanner.py 2 and earlier); it stops with a message when given one.
 
 ## Config
 
 The following variables should be set in `.env`:
 
-- `LASTFMAPIKEY`: your last.fm API key. Used as a fallback provider for album art.
+- `LASTFMAPIKEY`: your last.fm API key. Used as a fallback provider for album art, and needed to search art by name for albums without an MBID.
 - `FANARTAPIKEY`: your fanart API key. Used for looking up missing art at fanart.
 - `OUTPUT_FOLDER`: _optional_ the output folder for cache and status files.
 - `ART_FOLDER`: _optional_ the output folder for the art images; defaults to `OUTPUT_FOLDER/art/`.
-- `MUSIC_FILE`: _optional_ full path to your [JSMusicDB](https://www.jsmusicd.com) compatible [music file](https://github.com/lucienimmink/scanner.py); defaults to `./src`.
-- `SOURCE_BASE`: _optional_ the base folder to which the paths in `MUSIC_FILE` resolve. Used when trying to write art to the source folders.
+- `MUSIC_FILE`: _optional_ full path to your format 2 [music file](https://github.com/lucienimmink/scanner.py), written by scanner.py 3 or later; defaults to `src/node-music.v2.json`.
+- `SOURCE_BASE`: _optional_ the music folder the scanner scanned; the `folder` of each album in `MUSIC_FILE` is relative to it. Used when writing `cover.*` to the album folders.
 - `ART_DOWNLOADER_CONCURRENCY`: _optional_ maximum number of tasks processed concurrently. Must be a positive integer. The default is `8`. Lower values reduce provider and system load; higher values can speed up network-bound work but may trigger provider limits.
 
 Example:
@@ -46,16 +48,24 @@ The application processes network-bound work with a bounded worker pool:
 - Requests are paced per hostname; each provider waits at least 100 milliseconds between starts.
 - Deezer rate-limit responses no longer use separate provider sleeps; each provider uses the shared request limiter.
 - Cached MBID maps and album maps are written completely before art processing continues.
-- Album artwork is tried at full resolution from the Cover Art Archive first, then Deezer, then Last.fm. Artist artwork uses Fanart.tv with the artist MBID first, then Deezer; Last.fm is never used as an artist-art provider.
+- Album artwork is tried at full resolution from the Cover Art Archive first, then Deezer, then Last.fm. Albums without an MBID skip the Cover Art Archive and are searched by artist and title at Deezer, then Last.fm. Artist artwork uses Fanart.tv with the artist MBID first, then Deezer; Last.fm is never used as an artist-art provider.
 
 These changes preserve the existing providers and output files; they only change concurrency and I/O timing.
 
 ## Output
 
-Art is downloaded to `ART_FOLDER` or `./output/art/` if `ART_FOLDER` is not specified in `.env`.
+Art is downloaded to `ART_FOLDER` or `./output/art/` if `ART_FOLDER` is not specified in `.env`. Each file is named after the MBID of its artist or album; art for an album without an MBID is named after the album's key in the music file (16 hex characters, such as `b2d07e1f3a5c9d8b.jpg`).
 
 The output logs are stored in `./output` and will contain 2 parts:
 
 - `artists.json` a map of all cached artist <> MBID pairs found. This is used to speed up the process the next time you run the application.
-- `albums.json` a map of all cached albums <> `{MBID, URL}` pairs found. Since last.fm has the album art and does the MBID lookup the data is stored in one go.
-- `artists-without-art.json` a map of all artists <> MBID for which no art could be found, neither cached nor online. You can use the MBID to save your art for example.
+- `albums.json` a map of all cached albums (`album artist|||title`) <> `{MBID, URL}` pairs found. For an album without an MBID, the URL of the art found by name is kept with `mbid: ""`, so a later run doesn't search again.
+- `artists-without-art.json` a map of all artists <> MBID for which no art could be found, neither cached nor online, including artists without an MBID. You can use the MBID to save your art for example.
+
+## Tests
+
+```sh
+pnpm test
+```
+
+The tests use `node --test` and the format 2 sample in `test/node-music.v2.json`.

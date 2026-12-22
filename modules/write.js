@@ -49,10 +49,16 @@ const loadDownloadedFiles = async () => {
   return downloadedFiles;
 };
 
-export const isAlreadyDownloaded = async mbid => {
+// the file name without its extension: an MBID or an album key
+export const artName = file => {
+  const dot = file.lastIndexOf('.');
+  return dot > 0 ? file.substring(0, dot) : file;
+};
+
+export const isAlreadyDownloaded = async id => {
   const files = await loadDownloadedFiles();
   for (const file of files) {
-    if (file.includes(mbid)) return true;
+    if (artName(file) === id) return true;
   }
   return false;
 };
@@ -74,22 +80,21 @@ export const updateWriteSource = (paths, daemonMode = false) => {
     );
   if (daemonMode) writeStatus({ folders: { total: paths.size } });
   const artFolder = fsSync.readdirSync(art_folder);
-  paths.forEach((path, mbid) => {
+  // keyed by album mbid, or by album key for albums without one
+  paths.forEach((path, id) => {
     if (fsSync.existsSync(path)) {
-      const artFile = artFolder.filter(file => file.includes(mbid));
+      const artFile = artFolder.filter(file => artName(file) === id);
       if (artFile.length === 1) {
         const fileType = artFile[0].split('.').pop();
         if (!fsSync.existsSync(`${path}/cover.${fileType}`)) {
           try {
             // copy via a buffer to avoid issues with cross-device copying (e.g. when the source is on a mounted drive)
-            const data = fsSync.readFileSync(
-              `${art_folder}/${mbid}.${fileType}`,
-            );
+            const data = fsSync.readFileSync(`${art_folder}/${artFile[0]}`);
             fsSync.writeFileSync(`${path}/cover.${fileType}`, data);
             newFiles++;
           } catch (err) {
             console.error(
-              `${styleText('red', 'Error')} copying file ${mbid}.${fileType} to ${path}/cover.${fileType}: ${err.toString()}`,
+              `${styleText('red', 'Error')} copying file ${artFile[0]} to ${path}/cover.${fileType}: ${err.toString()}`,
             );
           }
         }

@@ -37,7 +37,10 @@ export const getArtForArtists = async (
   await asyncForEach(Array.from(map.keys()), async key => {
     const mbid = map.get(key);
     const hasMBID = !!mbid;
-    if (hasMBID && !(await isAlreadyDownloaded(mbid))) {
+    if (!hasMBID) {
+      // Fanart.tv needs an ID, and Deezer's search by name too often picks the wrong artist
+      artistsWithoutArt.set(key, '');
+    } else if (!(await isAlreadyDownloaded(mbid))) {
       try {
         const url = await fetchArtForArtist(key, mbid);
         fetched++;
@@ -86,12 +89,22 @@ export const getArtForArtists = async (
     });
   return { mBIDToUrlMap, artistsWithoutArt };
 };
+/*
+  map: `credit|||title` → JSON.stringify({ mbid, url }) or null
+  albumKeys: `credit|||title` → album key, for albums without mbid
+
+  Art for an album with an mbid is named after the mbid. Art for an album
+  without one is searched by name and named after the album key; the URL
+  found is returned in foundByName, to keep in albums.json.
+*/
 export const getArtForAlbums = async (
   map,
   isTurbo = false,
   daemonMode = false,
+  albumKeys = new Map(),
 ) => {
   const mBIDToUrlMapForAlbums = new Map();
+  const foundByName = new Map();
   const albumsWithoutArt = new Map();
   const start = new Date().getTime();
   const percent = Math.ceil(map.size / 100);
@@ -107,8 +120,11 @@ export const getArtForAlbums = async (
     const json = map.get(key);
     let hasMBID = false;
     let mbid = null;
+    let cachedUrl = '';
     try {
-      mbid = JSON.parse(json)?.mbid;
+      const parsed = JSON.parse(json);
+      mbid = parsed?.mbid;
+      cachedUrl = parsed?.url || '';
       hasMBID = !!mbid;
     } catch (e) {
       console.warn(
@@ -118,15 +134,36 @@ export const getArtForAlbums = async (
         )} with ${styleText('yellow', json)}`,
       );
     }
-    if (hasMBID && !(await isAlreadyDownloaded(mbid))) {
-      const artist = key.split('|||').shift();
-      const album = key.split('|||').pop();
-      try {
-        const url = await fetchArtForAlbum({ artist, album, id: mbid });
-        mBIDToUrlMapForAlbums.set(mbid, url);
-        fetch++;
-      } catch (ee) {
-        albumsWithoutArt.set(key, mbid);
+    const artist = key.split('|||').shift();
+    const album = key.split('|||').pop();
+    if (hasMBID) {
+      if (!(await isAlreadyDownloaded(mbid))) {
+        try {
+          const url = await fetchArtForAlbum({ artist, album, id: mbid });
+          mBIDToUrlMapForAlbums.set(mbid, url);
+          fetch++;
+        } catch (ee) {
+          albumsWithoutArt.set(key, mbid);
+        }
+      }
+    } else {
+      const albumKey = albumKeys.get(key);
+      if (albumKey && !(await isAlreadyDownloaded(albumKey))) {
+        if (cachedUrl) {
+          // found by an earlier run: download again without searching
+          mBIDToUrlMapForAlbums.set(albumKey, cachedUrl);
+          fetch++;
+        } else {
+          try {
+            // without an ID only Deezer and Last.fm can search by name
+            const url = await fetchArtForAlbum({ artist, album });
+            mBIDToUrlMapForAlbums.set(albumKey, url);
+            foundByName.set(key, url);
+            fetch++;
+          } catch (ee) {
+            albumsWithoutArt.set(key, '');
+          }
+        }
       }
     }
     count++;
@@ -167,7 +204,7 @@ export const getArtForAlbums = async (
         time: timeSpan(stop - start),
       },
     });
-  return { mBIDToUrlMapForAlbums, albumsWithoutArt };
+  return { mBIDToUrlMapForAlbums, albumsWithoutArt, foundByName };
 };
 
 export const downloadImageForMBIDs = async (map, daemonMode = false) => {
