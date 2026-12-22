@@ -1,6 +1,9 @@
 import { fetchWithTimeout } from '../fetchWithTimeout.js';
+import pkg from '../../package.json' with { type: 'json' };
 
 const { LASTFMAPIKEY } = process.env;
+
+const USER_AGENT = `${pkg.name}/${pkg.version} (${pkg.homepage})`;
 
 const escapeLucene = value =>
   String(value).replace(/([+\-&|!(){}\[\]^"~*?:\\/])/g, '\\$1');
@@ -56,8 +59,7 @@ const getMusicBrainzMBID = async artist => {
   const options = {
     timeout: 10_000,
     headers: {
-      'User-Agent':
-        '@addasoft/art-downloader/1.14.2 (https://github.com/lucienimmink/art-downloader)',
+      'User-Agent': USER_AGENT,
     },
   };
   let response;

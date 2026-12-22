@@ -62,3 +62,43 @@ The output logs are stored in `./output` and will contain 2 parts:
 - `artists.json` a map of all cached artist <> MBID pairs found. This is used to speed up the process the next time you run the application.
 - `albums.json` a map of all cached albums <> `{MBID, URL}` pairs found. Since last.fm has the album art and does the MBID lookup the data is stored in one go.
 - `artists-without-art.json` a map of all artists <> MBID for which no art could be found, neither cached nor online. You can use the MBID to save your art for example.
+
+## Fields
+
+```javascript
+{
+  "album": "Adrenaline Mob",
+  "albumartist": null,
+  "albumgain": -9.9,
+  "artist": "Adrenaline Mob",
+  "disc": null,
+  "duration": 278000,
+  "id": "QWRyZW5hbGluZSBNb2JBZHJlbmFsaW5lIE1vYjFQc3ljaG9zYW5l",
+  "modified": 1477837993913.5518,
+  "number": 1,
+  "path": "Adrenaline Mob/Adrenaline Mob - Adrenaline Mob EP/Adrenaline Mob - Adrenaline Mob EP - 01 - Psychosane.mp3",
+  "title": "Psychosane",
+  "trackgain": -12.3,
+  "year": "2011",
+  "type": "mp3",
+  "samplerate": 44100,
+  "bitrate": 320,
+  "bits_per_sample": 16,
+  "channels": 2,
+  "artists": ["Adrenaline Mob"],
+  "albumartists": [],
+  "artistmbids": [],
+  "albumartistmbids": [],
+  "artistmbid": null,
+  "albummbid": null
+}
+```
+
+MBIDs are filled in only where they are missing; values already present in the music file are kept and also used instead of an online lookup.
+
+- `artistmbid`: the MBID of `artist`.
+- `artistmbids`: MBIDs that match `artists` by index.
+- `albumartistmbids`: MBIDs that match `albumartists` by index.
+- `albummbid`: the MBID of the album, resolved by `albumartist` (or `artist`) and `album`.
+
+Every name in `artist`, `albumartist`, `artists` and `albumartists` is resolved (and gets artist art). An entry in `artistmbids` or `albumartistmbids` whose MBID cannot be found is set to `null`, so indexes keep matching the names.

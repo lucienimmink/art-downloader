@@ -94,8 +94,40 @@ export const removeDeletedEntriesFromCacheMap = (map, cache) => {
   });
 };
 
-const extractArtistFromLine = ({ albumartist, artist }, map) => {
-  map.set(albumartist || artist, null);
+const isKnown = value => value !== null && value !== undefined && value !== '';
+
+const addArtist = (map, name, mbid = null) => {
+  if (!isKnown(name)) return;
+  // keep an already known MBID; only fill in what is missing
+  if (!isKnown(map.get(name))) map.set(name, isKnown(mbid) ? mbid : null);
+};
+
+const extractArtistFromLine = (
+  {
+    albumartist,
+    artist,
+    artists,
+    albumartists,
+    artistmbid,
+    artistmbids,
+    albumartistmbids,
+  },
+  map,
+) => {
+  const artistList = Array.isArray(artists) ? artists : [];
+  const albumArtistList = Array.isArray(albumartists) ? albumartists : [];
+  const artistMBIDs = Array.isArray(artistmbids) ? artistmbids : [];
+  const albumArtistMBIDs = Array.isArray(albumartistmbids)
+    ? albumartistmbids
+    : [];
+
+  artistList.forEach((name, i) => addArtist(map, name, artistMBIDs[i]));
+  albumArtistList.forEach((name, i) =>
+    addArtist(map, name, albumArtistMBIDs[i]),
+  );
+  // artistmbid belongs to `artist` only when there is a single artist
+  addArtist(map, artist, artistList.length <= 1 ? artistmbid : null);
+  addArtist(map, albumartist);
 };
 const extractAlbumFromLine = ({ albumartist, artist, album }, map) => {
   map.set(`${albumartist || artist}|||${album}`, null);

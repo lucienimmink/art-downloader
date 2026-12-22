@@ -58,7 +58,15 @@ const readData = async (data, type, print = true) => {
   if (print)
     console.log(`\tCached: ${styleText('green', cachedMap.size.toString())}`);
 
-  return new Map([...map, ...cachedMap]);
+  // values already present in the music file win over the cache, the cache
+  // fills in the rest
+  const merged = new Map([...map, ...cachedMap]);
+  map.forEach((value, key) => {
+    if (value !== null && value !== undefined && value !== '') {
+      merged.set(key, value);
+    }
+  });
+  return merged;
 };
 const handleArtists = async (data, isTurbo = false, daemonMode = false) => {
   const map = await readData(data, 'artists', !daemonMode);
