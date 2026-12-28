@@ -1,5 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as fsSync from 'node:fs';
+import { createHash, randomUUID } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import { styleText } from 'node:util';
 
@@ -55,12 +56,68 @@ export const artName = file => {
   return dot > 0 ? file.substring(0, dot) : file;
 };
 
-export const isAlreadyDownloaded = async id => {
-  const files = await loadDownloadedFiles();
-  for (const file of files) {
-    if (artName(file) === id) return true;
+const artFilesOf = async id =>
+  [...(await loadDownloadedFiles())].filter(file => artName(file) === id);
+
+export const isAlreadyDownloaded = async id =>
+  (await artFilesOf(id)).length > 0;
+
+export const findArtFile = async id => {
+  const files = await artFilesOf(id);
+  // more than one: somebody put another next to it, so leave them alone
+  return files.length === 1 ? `${art_folder}/${files[0]}` : null;
+};
+
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+
+// what was replaced in this run: id → { fileType, hash } of the old file
+const replacedArt = new Map();
+
+// Puts other art in place of what there is, which stays until the new is there
+export const replaceArt = async (id, fileType, bytes) => {
+  const oldPath = await findArtFile(id);
+  if (!oldPath) throw new Error('No art to replace');
+  const old = {
+    fileType: oldPath.split('.').pop(),
+    hash: hash(await fs.readFile(oldPath)),
+  };
+  const newPath = `${art_folder}/${id}.${fileType}`;
+  const temporaryPath = `${art_folder}/.new-${randomUUID()}`;
+  try {
+    await fs.writeFile(temporaryPath, bytes);
+    await fs.rename(temporaryPath, newPath);
+  } catch (error) {
+    await fs.rm(temporaryPath, { force: true });
+    throw error;
   }
-  return false;
+  if (newPath !== oldPath) await fs.rm(oldPath, { force: true });
+  downloadedFiles.delete(`${id}.${old.fileType}`);
+  downloadedFiles.add(`${id}.${fileType}`);
+  replacedArt.set(id, old);
+};
+
+/*
+  The cover in the album folder, when it is a copy of the art that was
+  replaced, goes along. Any other cover is the user's own. Returns whether
+  the folder keeps the cover it has.
+*/
+const updateReplacedCover = (path, id, fileType, onUpdated) => {
+  const old = replacedArt.get(id);
+  if (!old) return false;
+  const oldCover = `${path}/cover.${old.fileType}`;
+  if (!fsSync.existsSync(oldCover)) return false;
+  if (hash(fsSync.readFileSync(oldCover)) !== old.hash) return true;
+  if (
+    old.fileType !== fileType &&
+    fsSync.existsSync(`${path}/cover.${fileType}`)
+  )
+    return true;
+  // via a buffer, as below
+  const data = fsSync.readFileSync(`${art_folder}/${id}.${fileType}`);
+  fsSync.writeFileSync(`${path}/cover.${fileType}`, data);
+  if (old.fileType !== fileType) fsSync.rmSync(oldCover);
+  onUpdated();
+  return true;
 };
 
 let locked = false;
@@ -86,7 +143,17 @@ export const updateWriteSource = (paths, daemonMode = false) => {
       const artFile = artFolder.filter(file => artName(file) === id);
       if (artFile.length === 1) {
         const fileType = artFile[0].split('.').pop();
-        if (!fsSync.existsSync(`${path}/cover.${fileType}`)) {
+        let hasCover = true;
+        try {
+          hasCover =
+            updateReplacedCover(path, id, fileType, () => newFiles++) ||
+            fsSync.existsSync(`${path}/cover.${fileType}`);
+        } catch (err) {
+          console.error(
+            `${styleText('red', 'Error')} replacing the cover in ${path}: ${err.toString()}`,
+          );
+        }
+        if (!hasCover) {
           try {
             // copy via a buffer to avoid issues with cross-device copying (e.g. when the source is on a mounted drive)
             const data = fsSync.readFileSync(`${art_folder}/${artFile[0]}`);

@@ -28,7 +28,7 @@ Add any of these to your `.env` file any value will do
 
 - `SKIPARTISTS` will skip all processing for artists.
 - `SKIPALBUMS` will skip all processing for albums.
-- `TURBO_MODE` only download art for artists and albums that are not in the cache yet.
+- `TURBO_MODE` only download art for artists and albums that are not in the cache yet. Small art is not replaced then.
 - `PRINT_ARTISTS_WITHOUT_ART` will print a list of all artists and their MBID for which no art is found.
 - `PRINT_ARTISTS` will print a list of all artists and their MBID.
 - `PRINT_ALBUMS` will print a list of all albums and the URL to the source of the art
@@ -47,10 +47,19 @@ The application processes network-bound work with a bounded worker pool:
 - Downloads are streamed directly to disk and the application waits until each download is complete before continuing.
 - Requests are paced per hostname; each provider waits at least 100 milliseconds between starts.
 - Deezer rate-limit responses no longer use separate provider sleeps; each provider uses the shared request limiter.
+- A full run, without `TURBO_MODE`, also looks for larger art for albums whose art is 300 pixels or smaller. See [Small art](#small-art).
 - Cached MBID maps and album maps are written completely before art processing continues.
 - Album artwork is tried at full resolution from the Cover Art Archive first, then Deezer, then Last.fm. Albums without an MBID skip the Cover Art Archive and are searched by artist and title at Deezer, then Last.fm. Artist artwork uses Fanart.tv with the artist MBID first, then Deezer; Last.fm is never used as an artist-art provider.
 
 These changes preserve the existing providers and output files; they only change concurrency and I/O timing.
+
+## Small art
+
+Every run without `TURBO_MODE` looks up all albums again whose art is 300 pixels or smaller. The providers are asked in their usual order, and the first art of 1000 pixels or more replaces what is there, or else the largest there is; without larger art, nothing changes. The new art has to look like the art it replaces, as a provider can have another album or edition. Files over 10 MB are passed over, as JSMusicDB can't show those.
+
+A `cover.*` in an album folder is replaced along with it only when it is an exact copy of the old art, as this program writes it. Any other cover is left alone.
+
+Last.fm gives art of 300 pixels, but often has the original too, which is used when it is there.
 
 ## Output
 

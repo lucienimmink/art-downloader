@@ -10,6 +10,7 @@ import {
   downloadImageForMBIDs,
   getArtForAlbums,
 } from './fetch.js';
+import { findSmallArt, replaceSmallArt } from './replaceSmall.js';
 import { writeMap, updateWriteSource, writeStatus } from './write.js';
 
 export const asyncForEach = async (array, callback) => {
@@ -88,15 +89,32 @@ const handleArtists = async (data, isTurbo = false, daemonMode = false) => {
   await writeMap(artistsWithoutArt, 'artists-without-art');
 };
 
+// MBID or album key → what its art is looked up by
+const albumsById = (map, albumKeys) => {
+  const albums = new Map();
+  map.forEach((json, key) => {
+    const mbid = (json && JSON.parse(json)?.mbid) || '';
+    const id = mbid || albumKeys.get(key);
+    const [artist, album] = key.split('|||');
+    if (id) albums.set(id, { artist, album, mbid });
+  });
+  return albums;
+};
+
 const handleAlbums = async (data, isTurbo = false, daemonMode = false) => {
   const { map, cachedMap } = await readData(data, 'albums', !daemonMode);
   await writeMap(map, 'albums');
+  const albumKeys = populateAlbumKeyMap(data);
+  // before new art comes in: that was looked up just now
+  const small = isTurbo
+    ? new Map()
+    : await findSmallArt(albumsById(map, albumKeys));
   const { mBIDToUrlMapForAlbums, albumsWithoutArt, foundByName } =
     await getArtForAlbums(
       isTurbo ? newEntries(map, cachedMap) : map,
       isTurbo,
       daemonMode,
-      populateAlbumKeyMap(data),
+      albumKeys,
     );
   if (foundByName.size !== 0) {
     // keep the URLs of albums without an ID, so a later run doesn't search again
@@ -111,6 +129,22 @@ const handleAlbums = async (data, isTurbo = false, daemonMode = false) => {
         `\tDownload: ${styleText('green', mBIDToUrlMapForAlbums.size.toString())}`,
       );
     await downloadImageForMBIDs(mBIDToUrlMapForAlbums, daemonMode);
+  }
+  if (small.size !== 0) {
+    if (!daemonMode)
+      console.log(
+        `\tSmall art, looking for larger: ${styleText('green', small.size.toString())}`,
+      );
+    const replaced = await replaceSmallArt(small, daemonMode);
+    if (!daemonMode)
+      console.log(
+        `\tReplaced by larger art: ${styleText('green', replaced.size.toString())}`,
+      );
+    albumKeys.forEach((id, key) => {
+      const url = replaced.get(id);
+      if (url) map.set(key, JSON.stringify({ mbid: '', url }));
+    });
+    if (replaced.size !== 0) await writeMap(map, 'albums');
   }
   if (albumsWithoutArt.size !== 0) {
     if (!daemonMode)

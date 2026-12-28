@@ -3,6 +3,7 @@ import { styleText } from 'node:util';
 import { asyncForEach, sleep } from './helpers.js';
 import { writeBlob, isAlreadyDownloaded, writeStatus } from './write.js';
 import timeSpan from './hms.js';
+import { largest } from './providers/album/lastfm.js';
 import { fetchArtForArtist, fetchArtForAlbum } from './fetchArt.js';
 
 const getDownloadRetryDelay = (retryAfter, attempt) => {
@@ -151,7 +152,7 @@ export const getArtForAlbums = async (
       if (albumKey && !(await isAlreadyDownloaded(albumKey))) {
         if (cachedUrl) {
           // found by an earlier run: download again without searching
-          mBIDToUrlMapForAlbums.set(albumKey, cachedUrl);
+          mBIDToUrlMapForAlbums.set(albumKey, await largest(cachedUrl));
           fetch++;
         } else {
           try {
