@@ -1,8 +1,8 @@
 import * as fs from 'node:fs/promises';
 import * as fsSync from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
-import { pipeline } from 'node:stream/promises';
 import { styleText } from 'node:util';
+import { fitArt, warnIfLarge } from './fitArt.js';
 
 const { ART_FOLDER, OUTPUT_FOLDER } = process.env;
 
@@ -19,10 +19,11 @@ let downloadedFiles;
 
 export const writeBlob = async (key, res, url) => {
   const fileType = url.split('.').pop();
+  const bytes = await fitArt(Buffer.from(await res.arrayBuffer()));
   await fs.mkdir(art_folder, { recursive: true });
   const filePath = `${art_folder}/${key}.${fileType}`;
   try {
-    await pipeline(res.body, fsSync.createWriteStream(filePath));
+    await fs.writeFile(filePath, bytes);
   } catch (error) {
     try {
       await fs.unlink(filePath);
@@ -37,6 +38,7 @@ export const writeBlob = async (key, res, url) => {
     throw error;
   }
   downloadedFiles?.add(`${key}.${fileType}`);
+  warnIfLarge(key, bytes);
 };
 
 const loadDownloadedFiles = async () => {
@@ -94,6 +96,7 @@ export const replaceArt = async (id, fileType, bytes) => {
   downloadedFiles.delete(`${id}.${old.fileType}`);
   downloadedFiles.add(`${id}.${fileType}`);
   replacedArt.set(id, old);
+  warnIfLarge(id, bytes);
 };
 
 /*

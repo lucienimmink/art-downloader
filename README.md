@@ -44,7 +44,7 @@ The application processes network-bound work with a bounded worker pool:
 - Artist, album and image operations run in parallel, but at most `ART_DOWNLOADER_CONCURRENCY` tasks are active at once. Within each image lookup, providers are tried sequentially in configured priority order.
 - If `ART_DOWNLOADER_CONCURRENCY` is missing, zero or invalid, the application uses `8`.
 - The cache of downloaded art files is loaded once and retained in memory instead of reading the art directory for every MBID.
-- Downloads are streamed directly to disk and the application waits until each download is complete before continuing.
+- The application waits until each download is complete, and made smaller when needed, before continuing.
 - Requests are paced per hostname; each provider waits at least 100 milliseconds between starts.
 - Deezer rate-limit responses no longer use separate provider sleeps; each provider uses the shared request limiter.
 - A full run, without `TURBO_MODE`, also looks for larger art for albums whose art is 300 pixels or smaller. See [Small art](#small-art).
@@ -55,11 +55,17 @@ These changes preserve the existing providers and output files; they only change
 
 ## Small art
 
-Every run without `TURBO_MODE` looks up all albums again whose art is 300 pixels or smaller. The providers are asked in their usual order, and the first art of 1000 pixels or more replaces what is there, or else the largest there is; without larger art, nothing changes. The new art has to look like the art it replaces, as a provider can have another album or edition. Files over 10 MB are passed over, as JSMusicDB can't show those.
+Every run without `TURBO_MODE` looks up all albums again whose art is 300 pixels or smaller. The providers are asked in their usual order, and the first art of 1000 pixels or more replaces what is there, or else the largest there is; without larger art, nothing changes. The new art has to look like the art it replaces, as a provider can have another album or edition. It is made smaller as any other art; see [Large art](#large-art).
 
 A `cover.*` in an album folder is replaced along with it only when it is an exact copy of the old art, as this program writes it. Any other cover is left alone.
 
 Last.fm gives art of 300 pixels, but often has the original too, which is used when it is there.
+
+## Large art
+
+Art of more than 1200 pixels wide or high is made to fit in 1200 by 1200 before it is saved, in the same file type and with the same proportions. If it is over 1 MB after that, it is saved with a message; over 5 MB it is not saved, and reported as failed.
+
+Art that was downloaded before is left as it is. Remove a file from `ART_FOLDER` to have it downloaded again.
 
 ## Output
 

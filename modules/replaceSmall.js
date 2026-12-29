@@ -1,6 +1,7 @@
 import { styleText } from 'node:util';
 import sharp from 'sharp';
 import { asyncForEach } from './helpers.js';
+import { fitArt } from './fitArt.js';
 import { albumArtUrls } from './fetchArt.js';
 import { isSmallLastfmUrl } from './providers/album/lastfm.js';
 import { findArtFile, replaceArt, writeStatus } from './write.js';
@@ -9,8 +10,6 @@ import { findArtFile, replaceArt, writeStatus } from './write.js';
 const SMALL = 300;
 // No other provider is asked once there is art of this size
 const LARGE = 1000;
-// JSMusicDB can't show larger files
-const MAX_BYTES = 10 * 1024 * 1024;
 
 /*
   The art found can be of another album or edition: it has to look like what is
@@ -69,15 +68,11 @@ export const findSmallArt = async albums => {
 
 const download = async url => {
   const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-  if (
-    !response.ok ||
-    Number(response.headers.get('content-length')) > MAX_BYTES
-  ) {
+  if (!response.ok) {
     await response.body?.cancel();
     return null;
   }
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  return bytes.length > MAX_BYTES ? null : bytes;
+  return fitArt(Buffer.from(await response.arrayBuffer()));
 };
 
 const replaceOne = async (id, { size, file, ...album }) => {
