@@ -36,7 +36,7 @@ Add any of these to your `.env` file any value will do
 - `PRINT_ARTISTS` will print a list of all artists and their MBID.
 - `PRINT_ALBUMS` will print a list of all albums and the URL to the source of the art
 - `PRINT_ALBUMS_WITHOUT_ART` will print a list of all albums that have no source for their MBID
-- `DAEMON_MODE` output minimal progress to output folder in the file `progress.txt`
+- `DAEMON_MODE` output minimal progress to output folder in the file `status.json`
 
 > Tip: you can export the output of `PRINT_ARTISTS` and `PRINT_ALBUMS` to a file. For example: `pnpm start > albums.txt`
 
