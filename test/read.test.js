@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   FORMAT_1_MESSAGE,
   parseMusicFile,
@@ -8,6 +10,8 @@ import {
   populateAlbumMap,
   populateAlbumPathMap,
   populateArtistMap,
+  readJSON,
+  readOutputfile,
 } from '../modules/read.js';
 
 const music = parseMusicFile(
@@ -98,4 +102,21 @@ test('a format 1 file is refused', () => {
     'This is a format 1 music file; art-downloader 2 needs scanner.py 3 or later',
   );
   assert.throws(() => parseMusicFile('{"version": 3}'), /format 3/);
+});
+
+test('readJSON and readOutputfile respect OUTPUT_FOLDER', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'art-downloader-read-'));
+  const previous = process.env.OUTPUT_FOLDER;
+  process.env.OUTPUT_FOLDER = dir;
+  try {
+    const payload = JSON.stringify({ 'The Gathering': 'mbid-1' });
+    await writeFile(join(dir, 'artists.json'), payload, 'utf8');
+    assert.equal(await readJSON('artists'), payload);
+    assert.equal(await readOutputfile('artists'), payload);
+    assert.equal(await readJSON('missing'), '{}');
+  } finally {
+    if (previous === undefined) delete process.env.OUTPUT_FOLDER;
+    else process.env.OUTPUT_FOLDER = previous;
+    await rm(dir, { recursive: true, force: true });
+  }
 });
