@@ -128,3 +128,43 @@ test('other art by the same name is kept next to what is there', async () => {
   assert.deepEqual(await read(replaced, 'small.2.png'), originals['wide.png']);
   assert.deepEqual(await read(replaced, 'small.png'), originals['small.png']);
 });
+
+test('art with more than one file becomes one WebP', async t => {
+  t.mock.method(console, 'warn', () => {});
+  const { writeBlob } = await import('../modules/write.js');
+  const files = {
+    'two.jpg': await plain(500, 500, 'jpeg'),
+    'two.png': await plain(300, 300, 'png'),
+    'there.jpg': await plain(400, 400, 'jpeg'),
+    'there.webp': await plain(400, 400, 'webp'),
+    'larger.jpg': await plain(2000, 2000, 'jpeg'),
+    'larger.webp': await plain(300, 300, 'webp'),
+  };
+  for (const [file, bytes] of Object.entries(files))
+    await writeBlob(file.split('.')[0], new Response(bytes), file);
+  const folder = join(root, 'two');
+  await mkdir(folder);
+  await writeFile(join(folder, 'cover.png'), files['two.png']);
+
+  // writeBlob made larger.jpg fit; put the large one back
+  await writeFile(join(art, 'larger.jpg'), files['larger.jpg']);
+  assert.equal((await shrinkAllArt(true)).replaced, 5);
+  const now = (await readdir(art)).filter(file =>
+    /^(two|there|larger)\./.test(file),
+  );
+  assert.deepEqual(now.sort(), ['larger.webp', 'there.webp', 'two.webp']);
+  const widthOf = async file =>
+    (await sharp(await read(art, file)).metadata()).width;
+  assert.equal(await widthOf('two.webp'), 500);
+  assert.equal(await widthOf('larger.webp'), 1200);
+  assert.deepEqual(await read(art, 'there.webp'), files['there.webp']);
+
+  const kept = await readdir(replaced);
+  assert.ok(!kept.includes('there.webp'));
+  for (const file of Object.keys(files).filter(f => f !== 'there.webp'))
+    assert.deepEqual(await read(replaced, file), files[file]);
+
+  updateWriteSource(new Map([['two', folder]]), true);
+  assert.deepEqual(await readdir(folder), ['cover.webp']);
+  assert.equal((await shrinkAllArt(true)).replaced, 0);
+});

@@ -93,32 +93,57 @@ export const keepReplaced = async (file, bytes) => {
   }
 };
 
-// what was replaced in this run: id → { fileType, hash } of the old file
+// what was replaced in this run: id → [{ fileType, hash }] of the old files
 const replacedArt = new Map();
+const noteReplaced = (id, fileType, bytes) =>
+  replacedArt.set(id, [
+    ...(replacedArt.get(id) ?? []),
+    { fileType, hash: hash(bytes) },
+  ]);
+
+export const artPath = file => `${art_folder}/${file}`;
+
+const writeArt = async (file, bytes) => {
+  const temporaryPath = artPath(`.new-${randomUUID()}`);
+  try {
+    await fs.writeFile(temporaryPath, bytes);
+    await fs.rename(temporaryPath, artPath(file));
+  } catch (error) {
+    await fs.rm(temporaryPath, { force: true });
+    throw error;
+  }
+  downloadedFiles.add(file);
+};
+
+const removeArt = async file => {
+  await fs.rm(artPath(file), { force: true });
+  downloadedFiles.delete(file);
+};
 
 // Puts other art in place of what there is, which stays until the new is there
 export const replaceArt = async (id, fileType, bytes) => {
   const oldPath = await findArtFile(id);
   if (!oldPath) throw new Error('No art to replace');
-  const old = {
-    fileType: oldPath.split('.').pop(),
-    hash: hash(await fs.readFile(oldPath)),
-  };
-  const newPath = `${art_folder}/${id}.${fileType}`;
-  const temporaryPath = `${art_folder}/.new-${randomUUID()}`;
-  try {
-    await fs.writeFile(temporaryPath, bytes);
-    await fs.rename(temporaryPath, newPath);
-  } catch (error) {
-    await fs.rm(temporaryPath, { force: true });
-    throw error;
-  }
-  if (newPath !== oldPath) await fs.rm(oldPath, { force: true });
-  downloadedFiles.delete(`${id}.${old.fileType}`);
-  downloadedFiles.add(`${id}.${fileType}`);
-  // replaced twice: a copy in the album folder is of the first
-  if (!replacedArt.has(id)) replacedArt.set(id, old);
+  const old = oldPath.split('/').pop();
+  const oldBytes = await fs.readFile(oldPath);
+  const file = `${id}.${fileType}`;
+  await writeArt(file, bytes);
+  if (file !== old) await removeArt(old);
+  noteReplaced(id, old.split('.').pop(), oldBytes);
   warnIfLarge(id, bytes);
+};
+
+/*
+  Leaves one file of art that has more: `file`, with other bytes when given.
+  `others` are the files that go, by name, with their bytes.
+*/
+export const mergeArt = async (id, file, bytes, others) => {
+  if (bytes) await writeArt(file, bytes);
+  for (const [other, oldBytes] of others) {
+    if (other !== file) await removeArt(other);
+    noteReplaced(id, other.split('.').pop(), oldBytes);
+  }
+  if (bytes) warnIfLarge(id, bytes);
 };
 
 /*
@@ -127,20 +152,26 @@ export const replaceArt = async (id, fileType, bytes) => {
   the folder keeps the cover it has.
 */
 const updateReplacedCover = (path, id, fileType, onUpdated) => {
-  const old = replacedArt.get(id);
-  if (!old) return false;
-  const oldCover = `${path}/cover.${old.fileType}`;
-  if (!fsSync.existsSync(oldCover)) return false;
-  if (hash(fsSync.readFileSync(oldCover)) !== old.hash) return true;
+  const covers = (replacedArt.get(id) ?? []).filter(old =>
+    fsSync.existsSync(`${path}/cover.${old.fileType}`),
+  );
+  if (!covers.length) return false;
+  const copies = covers.filter(
+    old =>
+      hash(fsSync.readFileSync(`${path}/cover.${old.fileType}`)) === old.hash,
+  );
+  if (!copies.length) return true;
   if (
-    old.fileType !== fileType &&
+    !copies.some(old => old.fileType === fileType) &&
     fsSync.existsSync(`${path}/cover.${fileType}`)
   )
     return true;
   // via a buffer, as below
   const data = fsSync.readFileSync(`${art_folder}/${id}.${fileType}`);
   fsSync.writeFileSync(`${path}/cover.${fileType}`, data);
-  if (old.fileType !== fileType) fsSync.rmSync(oldCover);
+  for (const old of copies)
+    if (old.fileType !== fileType)
+      fsSync.rmSync(`${path}/cover.${old.fileType}`, { force: true });
   onUpdated();
   return true;
 };
