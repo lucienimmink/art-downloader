@@ -1,6 +1,6 @@
 # Art-downloader
 
-Download artist and album art based on their [MBID](https://musicbrainz.org/). This Node.js program reads the music file written by [scanner.py](https://github.com/lucienimmink/scanner.py) 3 or later (format 2, `node-music.v2.json`), as used by [JSMusicDB](https://www.jsmusicd.com). MBIDs are the `mbid` of each artist and album in the music file; this program does not look them up and never writes to the music file. For each artist and album with an MBID, providers such as [fanart](https://fanart.tv/) and [Deezer](https://www.deezer.com/) are queried to find art. Albums without an MBID get art by name from Deezer and Last.fm. Artists without an MBID are skipped.
+Download artist and album art based on their [MBID](https://musicbrainz.org/). This Node.js program reads the music file written by [scanner.py](https://github.com/lucienimmink/scanner.py) 3 or later (format 2, `node-music.v2.json`), as used by [JSMusicDB](https://www.jsmusicdb.com). MBIDs are the `mbid` of each artist and album in the music file; this program does not look them up and never writes to the music file. For each artist and album with an MBID, providers such as [fanart](https://fanart.tv/) and [Deezer](https://www.deezer.com/) are queried to find art. Albums without an MBID get art by name from Deezer and Last.fm. Artists without an MBID are skipped.
 
 art-downloader 2 does not read format 1 (`node-music.json`, written by scanner.py 2 and earlier); it stops with a message when given one.
 
@@ -87,9 +87,9 @@ A `cover.*` in an album folder that is an exact copy of the old art is replaced 
 
 ## Output
 
-Art is downloaded to `ART_FOLDER` or `./output/art/` if `ART_FOLDER` is not specified in `.env`. Each file is named after the MBID of its artist or album; art for an album without an MBID is named after the album's key in the music file (16 hex characters, such as `b2d07e1f3a5c9d8b.jpg`).
+Art is downloaded to `ART_FOLDER`, or `OUTPUT_FOLDER/art/` if `ART_FOLDER` is not specified in `.env`. Each file is named after the MBID of its artist or album; art for an album without an MBID is named after the album's key in the music file (16 hex characters, such as `b2d07e1f3a5c9d8b.jpg`).
 
-The output logs are stored in `./output` and will contain 2 parts:
+The output files are stored in `OUTPUT_FOLDER`, or `./output` if `OUTPUT_FOLDER` is not specified in `.env`:
 
 - `artists.json` a map of all cached artist <> MBID pairs found. This is used to speed up the process the next time you run the application.
 - `albums.json` a map of all cached albums (`album artist|||title`) <> `{MBID, URL}` pairs found. For an album without an MBID, the URL of the art found by name is kept with `mbid: ""`, so a later run doesn't search again.
@@ -102,3 +102,20 @@ pnpm test
 ```
 
 The tests use `node --test` and the format 2 sample in `test/node-music.v2.json`.
+
+## Credits
+
+art-downloader is made by [Lucien Immink](https://github.com/lucienimmink).
+
+Thanks to everyone who contributed:
+
+- [SuomiKC123](https://github.com/SuomiKC123): reading the cache and output files from `OUTPUT_FOLDER` ([#143](https://github.com/lucienimmink/art-downloader/pull/143))
+
+The art comes from these services:
+
+- [Cover Art Archive](https://coverartarchive.org/): album art
+- [Deezer](https://www.deezer.com/): album and artist art
+- [Fanart.tv](https://fanart.tv/): artist art
+- [Last.fm](https://www.last.fm/): album art
+
+The MBIDs that identify artists and albums come from [MusicBrainz](https://musicbrainz.org/).
