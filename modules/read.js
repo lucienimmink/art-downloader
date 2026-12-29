@@ -7,6 +7,8 @@ export const VARIOUS_ARTISTS_MBID = '89ad4ac3-39f7-470e-963a-56509c546377';
 export const FORMAT_1_MESSAGE =
   'This is a format 1 music file; art-downloader 2 needs scanner.py 3 or later';
 
+const outputFolder = () => process.env.OUTPUT_FOLDER || './output';
+
 export const readMusicFile = async () => {
   return await fs.readFile(
     process.env.MUSIC_FILE || `src/node-music.v2.json`,
@@ -26,7 +28,7 @@ export const parseMusicFile = text => {
 };
 
 export const readOutputfile = async (type, filter = '') => {
-  const data = await fs.readFile(`output/${type}.json`, 'utf8');
+  const data = await fs.readFile(`${outputFolder()}/${type}.json`, 'utf8');
   if (filter === 'unknown') {
     const list = JSON.parse(data);
     const albums = Object.keys(list);
@@ -46,7 +48,7 @@ export const readOutputfile = async (type, filter = '') => {
 
 export const readJSON = async type => {
   try {
-    return await fs.readFile(`output/${type}.json`, 'utf8');
+    return await fs.readFile(`${outputFolder()}/${type}.json`, 'utf8');
   } catch (error) {
     return '{}';
   }

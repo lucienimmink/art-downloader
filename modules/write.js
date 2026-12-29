@@ -13,6 +13,7 @@ export const replaced_folder = REPLACED_FOLDER || `${output_folder}/replaced`;
 export const writeMap = async (map, name = 'artists') => {
   const obj = Object.fromEntries(map);
   const json = JSON.stringify(obj);
+  await fs.mkdir(output_folder, { recursive: true });
   await fs.writeFile(`${output_folder}/${name}.json`, json);
 };
 
@@ -180,9 +181,13 @@ let locked = false;
 export const writeStatus = async (newStatus, forced = false) => {
   if (locked && !forced) return;
   locked = true;
-  const json = JSON.stringify(newStatus);
-  await fs.writeFile(`${output_folder}/status.json`, json);
-  locked = false;
+  try {
+    const json = JSON.stringify(newStatus);
+    await fs.mkdir(output_folder, { recursive: true });
+    await fs.writeFile(`${output_folder}/status.json`, json);
+  } finally {
+    locked = false;
+  }
 };
 
 export const updateWriteSource = (paths, daemonMode = false) => {
