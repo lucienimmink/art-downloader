@@ -4,10 +4,11 @@ import { createHash, randomUUID } from 'node:crypto';
 import { styleText } from 'node:util';
 import { fitArt, warnIfLarge } from './fitArt.js';
 
-const { ART_FOLDER, OUTPUT_FOLDER } = process.env;
+const { ART_FOLDER, OUTPUT_FOLDER, REPLACED_FOLDER } = process.env;
 
 const output_folder = OUTPUT_FOLDER || './output';
 const art_folder = ART_FOLDER || `${output_folder}/art`;
+export const replaced_folder = REPLACED_FOLDER || `${output_folder}/replaced`;
 
 export const writeMap = async (map, name = 'artists') => {
   const obj = Object.fromEntries(map);
@@ -52,6 +53,8 @@ const loadDownloadedFiles = async () => {
   return downloadedFiles;
 };
 
+export const allArtFiles = async () => [...(await loadDownloadedFiles())];
+
 // the file name without its extension: an MBID or an album key
 export const artName = file => {
   const dot = file.lastIndexOf('.');
@@ -71,6 +74,24 @@ export const findArtFile = async id => {
 };
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+
+// Keeps art that is about to be replaced, next to what an earlier run kept
+export const keepReplaced = async (file, bytes) => {
+  await fs.mkdir(replaced_folder, { recursive: true });
+  const dot = file.lastIndexOf('.');
+  for (let count = 1; ; count++) {
+    const name =
+      count === 1 ? file : `${file.slice(0, dot)}.${count}${file.slice(dot)}`;
+    const path = `${replaced_folder}/${name}`;
+    try {
+      await fs.writeFile(path, bytes, { flag: 'wx' });
+      return;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      if (hash(await fs.readFile(path)) === hash(bytes)) return;
+    }
+  }
+};
 
 // what was replaced in this run: id → { fileType, hash } of the old file
 const replacedArt = new Map();
@@ -95,7 +116,8 @@ export const replaceArt = async (id, fileType, bytes) => {
   if (newPath !== oldPath) await fs.rm(oldPath, { force: true });
   downloadedFiles.delete(`${id}.${old.fileType}`);
   downloadedFiles.add(`${id}.${fileType}`);
-  replacedArt.set(id, old);
+  // replaced twice: a copy in the album folder is of the first
+  if (!replacedArt.has(id)) replacedArt.set(id, old);
   warnIfLarge(id, bytes);
 };
 

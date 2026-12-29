@@ -8,6 +8,7 @@ import {
 import { printTable } from './modules/print.js';
 import timeSpan from './modules/hms.js';
 import { handle } from './modules/helpers.js';
+import { shrinkAllArt } from './modules/shrinkArt.js';
 import { writeStatus } from './modules/write.js';
 
 /*
@@ -25,6 +26,7 @@ const {
   WRITE_SOURCE,
   TURBO_MODE,
   DAEMON_MODE,
+  SHRINK_ART,
 } = process.env;
 
 const loadMusic = async () => {
@@ -76,6 +78,12 @@ readPackage().then(async ({ name, version }) => {
   }
   if (!SKIPALBUMS) {
     await handle(data, 'albums', TURBO_MODE, DAEMON_MODE);
+  }
+  if (SHRINK_ART) {
+    if (!DAEMON_MODE) console.log(`Shrinking ${styleText('cyan', 'Art')}`);
+    if (DAEMON_MODE) writeStatus({ action: 'shrink' });
+    // before the album folders get their copies
+    await shrinkAllArt(!!DAEMON_MODE);
   }
   await handle(data, 'writeSource', TURBO_MODE, DAEMON_MODE);
   const stop = new Date().getTime();

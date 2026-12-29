@@ -12,6 +12,7 @@ The following variables should be set in `.env`:
 - `FANARTAPIKEY`: your fanart API key. Used for looking up missing art at fanart.
 - `OUTPUT_FOLDER`: _optional_ the output folder for cache and status files.
 - `ART_FOLDER`: _optional_ the output folder for the art images; defaults to `OUTPUT_FOLDER/art/`.
+- `REPLACED_FOLDER`: _optional_ where `SHRINK_ART` keeps the files it replaces; defaults to `OUTPUT_FOLDER/replaced/`.
 - `MUSIC_FILE`: _optional_ full path to your format 2 [music file](https://github.com/lucienimmink/scanner.py), written by scanner.py 3 or later; defaults to `src/node-music.v2.json`.
 - `SOURCE_BASE`: _optional_ the music folder the scanner scanned; the `folder` of each album in `MUSIC_FILE` is relative to it. Used when writing `cover.*` to the album folders.
 - `ART_DOWNLOADER_CONCURRENCY`: _optional_ maximum number of tasks processed concurrently. Must be a positive integer. The default is `8`. Lower values reduce provider and system load; higher values can speed up network-bound work but may trigger provider limits.
@@ -29,6 +30,7 @@ Add any of these to your `.env` file any value will do
 - `SKIPARTISTS` will skip all processing for artists.
 - `SKIPALBUMS` will skip all processing for albums.
 - `TURBO_MODE` only download art for artists and albums that are not in the cache yet. Small art is not replaced then.
+- `SHRINK_ART` make all art there is fit in 1200 by 1200 pixels, and GIF and PNG into WebP. See [Shrinking all art](#shrinking-all-art).
 - `PRINT_ARTISTS_WITHOUT_ART` will print a list of all artists and their MBID for which no art is found.
 - `PRINT_ARTISTS` will print a list of all artists and their MBID.
 - `PRINT_ALBUMS` will print a list of all albums and the URL to the source of the art
@@ -65,7 +67,19 @@ Last.fm gives art of 300 pixels, but often has the original too, which is used w
 
 Art of more than 1200 pixels wide or high is made to fit in 1200 by 1200 before it is saved, in the same file type and with the same proportions. If it is over 1 MB after that, it is saved with a message; over 5 MB it is not saved, and reported as failed.
 
-Art that was downloaded before is left as it is. Remove a file from `ART_FOLDER` to have it downloaded again.
+Art that was downloaded before is left as it is, unless `SHRINK_ART` is set.
+
+## Shrinking all art
+
+With `SHRINK_ART` a run also goes over all art in `ART_FOLDER`, of artists and albums, after the downloads:
+
+- Art of more than 1200 pixels wide or high is made to fit in 1200 by 1200.
+- GIF and PNG are replaced by lossless WebP, which every modern browser shows. Of an animation only the first frame is left.
+- Other art stays as it is, so another run has nothing left to do.
+
+The files that are replaced are kept in `REPLACED_FOLDER` by the same name, to compare. They are never removed. Keep that folder outside `ART_FOLDER`.
+
+A `cover.*` in an album folder that is an exact copy of the old art is replaced along with it; any other cover is left alone.
 
 ## Output
 

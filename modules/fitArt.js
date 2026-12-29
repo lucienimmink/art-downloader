@@ -2,7 +2,7 @@ import { styleText } from 'node:util';
 import sharp from 'sharp';
 
 // Art is at most this many pixels wide and high
-const MAX_PIXELS = 1200;
+export const MAX_PIXELS = 1200;
 const MB = 1024 * 1024;
 // Art of more than this is mentioned, and of more than the second not used
 const LARGE_BYTES = MB;
