@@ -27,6 +27,7 @@ const {
   TURBO_MODE,
   DAEMON_MODE,
   SHRINK_ART,
+  SHRINK_ONLY,
 } = process.env;
 
 const loadMusic = async () => {
@@ -73,13 +74,13 @@ readPackage().then(async ({ name, version }) => {
 
   const start = new Date().getTime();
   const data = await loadMusic();
-  if (!SKIPARTISTS) {
+  if (!SKIPARTISTS && !SHRINK_ONLY) {
     await handle(data, 'artists', TURBO_MODE, DAEMON_MODE);
   }
-  if (!SKIPALBUMS) {
+  if (!SKIPALBUMS && !SHRINK_ONLY) {
     await handle(data, 'albums', TURBO_MODE, DAEMON_MODE);
   }
-  if (SHRINK_ART) {
+  if (SHRINK_ART || SHRINK_ONLY) {
     if (!DAEMON_MODE) console.log(`Shrinking ${styleText('cyan', 'Art')}`);
     if (DAEMON_MODE) writeStatus({ action: 'shrink' });
     // before the album folders get their copies

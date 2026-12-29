@@ -31,6 +31,7 @@ Add any of these to your `.env` file any value will do
 - `SKIPALBUMS` will skip all processing for albums.
 - `TURBO_MODE` only download art for artists and albums that are not in the cache yet. Small art is not replaced then.
 - `SHRINK_ART` make all art there is fit in 1200 by 1200 pixels, and GIF and PNG into WebP. See [Shrinking all art](#shrinking-all-art).
+- `SHRINK_ONLY` do only that: nothing is looked up or downloaded.
 - `PRINT_ARTISTS_WITHOUT_ART` will print a list of all artists and their MBID for which no art is found.
 - `PRINT_ARTISTS` will print a list of all artists and their MBID.
 - `PRINT_ALBUMS` will print a list of all albums and the URL to the source of the art
@@ -77,6 +78,8 @@ With `SHRINK_ART` a run also goes over all art in `ART_FOLDER`, of artists and a
 - GIF and PNG are replaced by lossless WebP, which every modern browser shows. Of an animation only the first frame is left.
 - Art with more than one file, such as a JPEG and a PNG, becomes one WebP, of the largest of them.
 - Other art stays as it is, so another run has nothing left to do.
+
+With `SHRINK_ONLY` a run does only this, and then updates the album folders. It still reads the music file, for where those are.
 
 The files that are replaced are kept in `REPLACED_FOLDER` by the same name, to compare. They are never removed. Keep that folder outside `ART_FOLDER`.
 
