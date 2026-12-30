@@ -130,6 +130,28 @@ test('shrinking art leaves the thumbnails alone', async t => {
   assert.deepEqual(await thumbnail('cover'), old);
 });
 
+test('an artist without an MBID keeps the one of an earlier run', async () => {
+  const { artIds } = await import('../modules/helpers.js');
+  await writeFile(
+    join(root, 'artists.json'),
+    JSON.stringify({ Known: 'cached-mbid', Other: 'old-mbid', Gone: 'gone' }),
+  );
+  await writeFile(
+    join(root, 'albums.json'),
+    JSON.stringify({ 'Known|||One': JSON.stringify({ mbid: 'cached-album' }) }),
+  );
+  const music = {
+    albums: { a1: { credit: 'Known', title: 'One' } },
+    artists: { b1: { name: 'Known' }, b2: { name: 'Other', mbid: 'new-mbid' } },
+  };
+  const ids = await artIds(music);
+  assert.equal(ids.get('cached-mbid'), true);
+  assert.equal(ids.get('cached-album'), false);
+  assert.equal(ids.get('a1'), false);
+  assert.equal(ids.get('new-mbid'), true);
+  assert.ok(!ids.has('gone'));
+});
+
 test('art is named after the MBID, or the key of an album without one', () => {
   const music = {
     albums: { a1: { mbid: 'album-mbid' }, a2: {} },

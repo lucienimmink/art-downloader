@@ -107,6 +107,7 @@ With `THUMBNAILS` a run ends with making a small version of the art of every art
 
 - A thumbnail is a square WebP of 400 by 400 pixels, or as large as the shortest side of the art when that is less.
 - Art that is not square is cut: a cover around its middle, a photo of an artist around the part that stands out most.
+- An artist or album that has no MBID in the music file any more, but had one in an earlier run, gets one of its art by that MBID.
 - A run only makes the thumbnails that are missing, or older than their art. Art that was replaced gets a new one.
 - Art with more than one file, such as a JPEG and a PNG, gets none until `SHRINK_ART` makes it one.
 

@@ -63,23 +63,30 @@ const readData = async (data, type, print = true) => {
   return { map: merged, cachedMap };
 };
 /*
-  The names of all art that belongs to the music file. Besides the IDs in it,
-  that is what the cache knows for an artist or album without one, and the key
+  What art is named after → whether it is of an artist. Besides the IDs in the
+  music file, that is what the cache knows for an artist or album without one.
+*/
+export const artIds = async music => {
+  const ids = thumbnailIds(music);
+  const add = (id, isArtist) => {
+    if (id && !ids.has(id)) ids.set(id, isArtist);
+  };
+  const { map: artists } = await readData(music, 'artists', false);
+  artists.forEach(mbid => add(mbid, true));
+  const { map: albums } = await readData(music, 'albums', false);
+  albums.forEach(json => add(json && JSON.parse(json)?.mbid, false));
+  return ids;
+};
+/*
+  The names of all art that belongs to the music file: the above, and the key
   of an album that got an MBID, as long as there is no art by that MBID.
   there: the names of the art there is
 */
 export const usedArtNames = async (music, there) => {
   const names = new Set([
-    ...thumbnailIds(music).keys(),
+    ...(await artIds(music)).keys(),
     ...Object.keys(music.artists),
   ]);
-  const { map: artists } = await readData(music, 'artists', false);
-  artists.forEach(mbid => mbid && names.add(mbid));
-  const { map: albums } = await readData(music, 'albums', false);
-  albums.forEach(json => {
-    const mbid = json && JSON.parse(json)?.mbid;
-    if (mbid) names.add(mbid);
-  });
   for (const [key, { mbid }] of Object.entries(music.albums))
     if (mbid && !there.has(mbid.toLowerCase())) names.add(key);
   return new Set([...names].map(name => name.toLowerCase()));

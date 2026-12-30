@@ -4,11 +4,10 @@ import {
   readMusicFile,
   parseMusicFile,
   readOutputfile,
-  thumbnailIds,
 } from './modules/read.js';
 import { printTable } from './modules/print.js';
 import timeSpan from './modules/hms.js';
-import { handle } from './modules/helpers.js';
+import { artIds, handle } from './modules/helpers.js';
 import { removeUnusedArt } from './modules/removeUnused.js';
 import { shrinkAllArt } from './modules/shrinkArt.js';
 import { makeThumbnails } from './modules/thumbnails.js';
@@ -101,7 +100,7 @@ readPackage().then(async ({ name, version }) => {
     if (!DAEMON_MODE) console.log(`Making ${styleText('cyan', 'Thumbnails')}`);
     if (DAEMON_MODE) writeStatus({ action: 'thumbnails' });
     // of the art as it is after all of the above
-    await makeThumbnails(thumbnailIds(data), !!DAEMON_MODE);
+    await makeThumbnails(await artIds(data), !!DAEMON_MODE);
   }
   await handle(data, 'writeSource', TURBO_MODE, DAEMON_MODE);
   const stop = new Date().getTime();
