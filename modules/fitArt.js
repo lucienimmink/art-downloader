@@ -5,7 +5,7 @@ import sharp from 'sharp';
 export const MAX_PIXELS = 1200;
 const MB = 1024 * 1024;
 // Art of more than this is mentioned, and of more than the second not used
-const LARGE_BYTES = MB;
+export const LARGE_BYTES = MB;
 const MAX_BYTES = 5 * MB;
 
 const inMB = bytes => `${(bytes.length / MB).toFixed(1)} MB`;

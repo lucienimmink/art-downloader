@@ -79,6 +79,7 @@ With `SHRINK_ART` a run also goes over all art in `ART_FOLDER`, of artists and a
 
 - Art of more than 1200 pixels wide or high is made to fit in 1200 by 1200.
 - GIF and PNG are replaced by lossless WebP, which every modern browser shows. Of an animation only the first frame is left.
+- Lossless WebP of more than 1 MB is replaced by WebP of quality 90, which looks the same and is a fraction of the size. That goes for the WebP an earlier run made too.
 - Art with more than one file, such as a JPEG and a PNG, becomes one WebP, of the largest of them.
 - Other art stays as it is, so another run has nothing left to do.
 

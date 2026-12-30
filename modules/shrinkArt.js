@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import { styleText } from 'node:util';
 import sharp from 'sharp';
-import { fitArt, MAX_PIXELS } from './fitArt.js';
+import { fitArt, LARGE_BYTES, MAX_PIXELS } from './fitArt.js';
 import { asyncForEach } from './helpers.js';
 import {
   allArtFiles,
@@ -20,18 +20,41 @@ const IMAGES = /\.(jpe?g|png|gif|webp|avif)$/i;
 
 const inMB = bytes => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
-// Without loss, except for a JPEG: that has loss already, and would only grow
-const toWebp = async (original, format) =>
-  fitArt(
-    await sharp(original)
-      .autoOrient()
-      .resize(MAX_PIXELS, MAX_PIXELS, {
-        fit: 'inside',
-        withoutEnlargement: true,
-      })
-      .webp(format === 'jpeg' ? { quality: 90 } : { lossless: true })
-      .toBuffer(),
-  );
+const WITH_LOSS = { quality: 90 };
+
+// Whether the image in a WebP file is without loss: it is in a chunk named VP8L
+const isLossless = bytes => {
+  for (let at = 12; at + 8 <= bytes.length;) {
+    const name = bytes.toString('latin1', at, at + 4);
+    if (name === 'VP8L') return true;
+    if (name === 'VP8 ') return false;
+    const size = bytes.readUInt32LE(at + 4);
+    at += 8 + size + (size % 2);
+  }
+  return false;
+};
+
+/*
+  WebP of over 1 MB that can do with less. One with loss is left alone, as it
+  would lose more with every run.
+*/
+const isHeavy = (bytes, format) =>
+  format === 'webp' && bytes.length > LARGE_BYTES && isLossless(bytes);
+
+/*
+  Without loss, unless that takes over 1 MB. A JPEG has loss already, and would
+  only grow.
+*/
+const toWebp = async (original, format) => {
+  const image = sharp(original).autoOrient().resize(MAX_PIXELS, MAX_PIXELS, {
+    fit: 'inside',
+    withoutEnlargement: true,
+  });
+  const withLoss = () => image.clone().webp(WITH_LOSS).toBuffer();
+  if (format === 'jpeg') return fitArt(await withLoss());
+  const bytes = await image.clone().webp({ lossless: true }).toBuffer();
+  return fitArt(bytes.length > LARGE_BYTES ? await withLoss() : bytes);
+};
 
 /*
   The art as it should be: { fileType, bytes }, or null when it is that already.
@@ -39,7 +62,7 @@ const toWebp = async (original, format) =>
 */
 const shrink = async (original, fileType) => {
   const { width, height, format, pages = 1 } = await sharp(original).metadata();
-  if (TO_WEBP.includes(format) || pages > 1) {
+  if (TO_WEBP.includes(format) || pages > 1 || isHeavy(original, format)) {
     return { fileType: 'webp', bytes: await toWebp(original, format) };
   }
   if (Math.max(width, height) <= MAX_PIXELS) return null;
@@ -76,6 +99,7 @@ const merge = async (id, files) => {
     best.file === file &&
     best.format === 'webp' &&
     best.pages === 1 &&
+    !isHeavy(best.bytes, best.format) &&
     best.size <= MAX_PIXELS;
   const bytes = isFine ? null : await toWebp(best.bytes, best.format);
   const others = images
@@ -105,7 +129,8 @@ const shrinkOne = async (id, file) => {
 };
 
 /*
-  Makes all art there is fit in 1200 by 1200, and GIF and PNG into WebP. What
+  Makes all art there is fit in 1200 by 1200, and GIF and PNG into WebP, of 1 MB at most where
+  it can. What
   is replaced is kept in a folder of its own, to compare. Returns how many
   files were replaced and failed, and their sizes in bytes before and after.
 */

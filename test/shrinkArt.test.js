@@ -1,5 +1,6 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import {
   mkdir,
   mkdtemp,
@@ -127,6 +128,45 @@ test('other art by the same name is kept next to what is there', async () => {
   await keepReplaced('small.png', originals['wide.png']);
   assert.deepEqual(await read(replaced, 'small.2.png'), originals['wide.png']);
   assert.deepEqual(await read(replaced, 'small.png'), originals['small.png']);
+});
+
+test('WebP without loss has some when it is over 1 MB', async t => {
+  t.mock.method(console, 'warn', () => {});
+  const { writeBlob } = await import('../modules/write.js');
+  // noise can't be compressed without loss
+  const raw = { width: 700, height: 700, channels: 3 };
+  const noise = sharp(randomBytes(700 * 700 * 3), { raw });
+  const heavy = await noise.clone().webp({ lossless: true }).toBuffer();
+  const png = await noise.clone().png().toBuffer();
+  const withLoss = await sharp(randomBytes(1200 * 1200 * 3), {
+    raw: { width: 1200, height: 1200, channels: 3 },
+  })
+    .webp({ quality: 100 })
+    .toBuffer();
+  const MB = 1024 * 1024;
+  assert.ok(heavy.length > MB && withLoss.length > MB);
+  for (const [file, bytes] of Object.entries({
+    'heavy.webp': heavy,
+    'heavy-png.png': png,
+    'loss.webp': withLoss,
+    'pair.webp': heavy,
+    'pair.jpg': await plain(500, 500, 'jpeg'),
+  }))
+    await writeBlob(file.split('.')[0], new Response(bytes), file);
+  // as it was downloaded, or made by an earlier run
+  assert.deepEqual(await read(art, 'heavy.webp'), heavy);
+
+  assert.equal((await shrinkAllArt(true)).replaced, 4);
+  for (const id of ['heavy', 'heavy-png', 'pair']) {
+    const bytes = await read(art, `${id}.webp`);
+    const { width, height, format } = await sharp(bytes).metadata();
+    assert.deepEqual([width, height, format], [700, 700, 'webp']);
+    assert.ok(bytes.length < MB, id);
+  }
+  assert.deepEqual(await read(replaced, 'heavy.webp'), heavy);
+  // one that has loss would lose more every run
+  assert.deepEqual(await read(art, 'loss.webp'), withLoss);
+  assert.equal((await shrinkAllArt(true)).replaced, 0);
 });
 
 test('art with more than one file becomes one WebP', async t => {
