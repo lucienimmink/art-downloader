@@ -32,6 +32,7 @@ Add any of these to your `.env` file any value will do
 - `TURBO_MODE` only download art for artists and albums that are not in the cache yet. Small art is not replaced then.
 - `SHRINK_ART` make all art there is fit in 1200 by 1200 pixels, and GIF and PNG into WebP. See [Shrinking all art](#shrinking-all-art).
 - `SHRINK_ONLY` do only that: nothing is looked up or downloaded.
+- `THUMBNAILS` also make a version of 400 by 400 pixels of all art. See [Thumbnails](#thumbnails).
 - `PRINT_ARTISTS_WITHOUT_ART` will print a list of all artists and their MBID for which no art is found.
 - `PRINT_ARTISTS` will print a list of all artists and their MBID.
 - `PRINT_ALBUMS` will print a list of all albums and the URL to the source of the art
@@ -84,6 +85,17 @@ With `SHRINK_ONLY` a run does only this, and then updates the album folders. It 
 The files that are replaced are kept in `REPLACED_FOLDER` by the same name, to compare. They are never removed. Keep that folder outside `ART_FOLDER`.
 
 A `cover.*` in an album folder that is an exact copy of the old art is replaced along with it; any other cover is left alone.
+
+## Thumbnails
+
+With `THUMBNAILS` a run ends with making a small version of the art of every artist and album in the music file, in the folder `400` in `ART_FOLDER`: `400/<name of the art>.webp`. The art itself stays as it is.
+
+- A thumbnail is a square WebP of 400 by 400 pixels, or as large as the shortest side of the art when that is less.
+- Art that is not square is cut: a cover around its middle, a photo of an artist around the part that stands out most.
+- A run only makes the thumbnails that are missing, or older than their art. Art that was replaced gets a new one.
+- Art with more than one file, such as a JPEG and a PNG, gets none until `SHRINK_ART` makes it one.
+
+To make only the thumbnails, set `SKIPARTISTS` and `SKIPALBUMS` too. The album folders are still updated then.
 
 ## Output
 

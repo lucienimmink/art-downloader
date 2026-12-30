@@ -90,6 +90,16 @@ export const populateAlbumKeyMap = music => {
   return map;
 };
 
+// what art is named after → whether it is of an artist
+export const thumbnailIds = music => {
+  const ids = new Map();
+  for (const [key, { mbid }] of Object.entries(music.albums ?? {}))
+    ids.set(mbid || key, false);
+  for (const { mbid } of Object.values(music.artists ?? {}))
+    if (mbid && mbid !== VARIOUS_ARTISTS_MBID) ids.set(mbid, true);
+  return ids;
+};
+
 export const joinSourcePath = (sourceBase, folder) =>
   folder ? `${sourceBase.replace(/\/+$/, '')}/${folder}` : sourceBase;
 
