@@ -9,6 +9,7 @@ import {
 import { printTable } from './modules/print.js';
 import timeSpan from './modules/hms.js';
 import { handle } from './modules/helpers.js';
+import { removeUnusedArt } from './modules/removeUnused.js';
 import { shrinkAllArt } from './modules/shrinkArt.js';
 import { makeThumbnails } from './modules/thumbnails.js';
 import { writeStatus } from './modules/write.js';
@@ -28,6 +29,7 @@ const {
   WRITE_SOURCE,
   TURBO_MODE,
   DAEMON_MODE,
+  REMOVE_UNUSED,
   SHRINK_ART,
   SHRINK_ONLY,
   THUMBNAILS,
@@ -82,6 +84,12 @@ readPackage().then(async ({ name, version }) => {
   }
   if (!SKIPALBUMS && !SHRINK_ONLY) {
     await handle(data, 'albums', TURBO_MODE, DAEMON_MODE);
+  }
+  if (REMOVE_UNUSED) {
+    if (!DAEMON_MODE)
+      console.log(`Removing ${styleText('cyan', 'Unused art')}`);
+    if (DAEMON_MODE) writeStatus({ action: 'unused' });
+    await removeUnusedArt(data, !!DAEMON_MODE);
   }
   if (SHRINK_ART || SHRINK_ONLY) {
     if (!DAEMON_MODE) console.log(`Shrinking ${styleText('cyan', 'Art')}`);

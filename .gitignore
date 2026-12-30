@@ -118,6 +118,7 @@ output/art/*.jpg
 output/art/*.jpeg
 output/art/*.webp
 output/replaced
+output/removed
 
 # Only pnpm is used in this project
 package-lock.json

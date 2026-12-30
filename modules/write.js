@@ -4,11 +4,13 @@ import { createHash, randomUUID } from 'node:crypto';
 import { styleText } from 'node:util';
 import { fitArt, warnIfLarge } from './fitArt.js';
 
-const { ART_FOLDER, OUTPUT_FOLDER, REPLACED_FOLDER } = process.env;
+const { ART_FOLDER, OUTPUT_FOLDER, REPLACED_FOLDER, REMOVED_FOLDER } =
+  process.env;
 
 const output_folder = OUTPUT_FOLDER || './output';
 const art_folder = ART_FOLDER || `${output_folder}/art`;
 export const replaced_folder = REPLACED_FOLDER || `${output_folder}/replaced`;
+export const removed_folder = REMOVED_FOLDER || `${output_folder}/removed`;
 
 export const writeMap = async (map, name = 'artists') => {
   const obj = Object.fromEntries(map);
@@ -76,14 +78,14 @@ export const findArtFile = async id => {
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
-// Keeps art that is about to be replaced, next to what an earlier run kept
-export const keepReplaced = async (file, bytes) => {
-  await fs.mkdir(replaced_folder, { recursive: true });
+// Keeps art that is about to go, next to what an earlier run kept
+const keep = async (folder, file, bytes) => {
+  await fs.mkdir(folder, { recursive: true });
   const dot = file.lastIndexOf('.');
   for (let count = 1; ; count++) {
     const name =
       count === 1 ? file : `${file.slice(0, dot)}.${count}${file.slice(dot)}`;
-    const path = `${replaced_folder}/${name}`;
+    const path = `${folder}/${name}`;
     try {
       await fs.writeFile(path, bytes, { flag: 'wx' });
       return;
@@ -93,6 +95,8 @@ export const keepReplaced = async (file, bytes) => {
     }
   }
 };
+
+export const keepReplaced = (file, bytes) => keep(replaced_folder, file, bytes);
 
 // what was replaced in this run: id → [{ fileType, hash }] of the old files
 const replacedArt = new Map();
@@ -119,6 +123,12 @@ const writeArt = async (file, bytes) => {
 const removeArt = async file => {
   await fs.rm(artPath(file), { force: true });
   downloadedFiles.delete(file);
+};
+
+// A copy, as the folders can be on different drives
+export const moveToRemoved = async file => {
+  await keep(removed_folder, file, await fs.readFile(artPath(file)));
+  await removeArt(file);
 };
 
 // Puts other art in place of what there is, which stays until the new is there
