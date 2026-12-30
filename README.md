@@ -4,6 +4,15 @@ Download artist and album art based on their [MBID](https://musicbrainz.org/). T
 
 art-downloader 2 does not read format 1 (`node-music.json`, written by scanner.py 2 and earlier); it stops with a message when given one.
 
+## Contents
+
+- [Config](#config)
+- [Options](#options)
+- [Output](#output)
+- [Tests](#tests)
+- [Documentation](#documentation)
+- [Credits](#credits)
+
 ## Config
 
 The following variables should be set in `.env`:
@@ -31,10 +40,10 @@ Add any of these to your `.env` file any value will do
 - `SKIPARTISTS` will skip all processing for artists.
 - `SKIPALBUMS` will skip all processing for albums.
 - `TURBO_MODE` only download art for artists and albums that are not in the cache yet. Small art is not replaced then.
-- `SHRINK_ART` make all art there is fit in 1200 by 1200 pixels, and GIF and PNG into WebP. See [Shrinking all art](#shrinking-all-art).
+- `SHRINK_ART` make all art there is fit in 1200 by 1200 pixels, and GIF and PNG into WebP. See [Shrinking all art](docs/ART.md#shrinking-all-art).
 - `SHRINK_ONLY` do only that: nothing is looked up or downloaded.
-- `REMOVE_UNUSED` move art that no artist or album in the music file uses to `REMOVED_FOLDER`. See [Unused art](#unused-art).
-- `THUMBNAILS` also make a version of 400 by 400 pixels of all art. See [Thumbnails](#thumbnails).
+- `REMOVE_UNUSED` move art that no artist or album in the music file uses to `REMOVED_FOLDER`. See [Unused art](docs/ART.md#unused-art).
+- `THUMBNAILS` also make a version of 400 by 400 pixels of all art. See [Thumbnails](docs/ART.md#thumbnails).
 - `PRINT_ARTISTS_WITHOUT_ART` will print a list of all artists and their MBID for which no art is found.
 - `PRINT_ARTISTS` will print a list of all artists and their MBID.
 - `PRINT_ALBUMS` will print a list of all albums and the URL to the source of the art
@@ -42,76 +51,6 @@ Add any of these to your `.env` file any value will do
 - `DAEMON_MODE` output minimal progress to output folder in the file `status.json`
 
 > Tip: you can export the output of `PRINT_ARTISTS` and `PRINT_ALBUMS` to a file. For example: `pnpm start > albums.txt`
-
-## Performance
-
-The application processes network-bound work with a bounded worker pool:
-
-- Artist, album and image operations run in parallel, but at most `ART_DOWNLOADER_CONCURRENCY` tasks are active at once. Within each image lookup, providers are tried sequentially in configured priority order.
-- If `ART_DOWNLOADER_CONCURRENCY` is missing, zero or invalid, the application uses `8`.
-- The cache of downloaded art files is loaded once and retained in memory instead of reading the art directory for every MBID.
-- The application waits until each download is complete, and made smaller when needed, before continuing.
-- Requests are paced per hostname; each provider waits at least 100 milliseconds between starts.
-- Deezer rate-limit responses no longer use separate provider sleeps; each provider uses the shared request limiter.
-- A full run, without `TURBO_MODE`, also looks for larger art for albums whose art is 300 pixels or smaller. See [Small art](#small-art).
-- Cached MBID maps and album maps are written completely before art processing continues.
-- Album artwork is tried at full resolution from the Cover Art Archive first, then Deezer, then Last.fm. Albums without an MBID skip the Cover Art Archive and are searched by artist and title at Deezer, then Last.fm. Artist artwork uses Fanart.tv with the artist MBID first, then Deezer; Last.fm is never used as an artist-art provider.
-
-These changes preserve the existing providers and output files; they only change concurrency and I/O timing.
-
-## Small art
-
-Every run without `TURBO_MODE` looks up all albums again whose art is 300 pixels or smaller. The providers are asked in their usual order, and the first art of 1000 pixels or more replaces what is there, or else the largest there is; without larger art, nothing changes. The new art has to look like the art it replaces, as a provider can have another album or edition. It is made smaller as any other art; see [Large art](#large-art).
-
-A `cover.*` in an album folder is replaced along with it only when it is an exact copy of the old art, as this program writes it. Any other cover is left alone.
-
-Last.fm gives art of 300 pixels, but often has the original too, which is used when it is there.
-
-## Large art
-
-Art of more than 1200 pixels wide or high is made to fit in 1200 by 1200 before it is saved, in the same file type and with the same proportions. If it is over 1 MB after that, it is saved with a message; over 5 MB it is not saved, and reported as failed.
-
-Art that was downloaded before is left as it is, unless `SHRINK_ART` is set.
-
-## Shrinking all art
-
-With `SHRINK_ART` a run also goes over all art in `ART_FOLDER`, of artists and albums, after the downloads:
-
-- Art of more than 1200 pixels wide or high is made to fit in 1200 by 1200.
-- GIF and PNG are replaced by lossless WebP, which every modern browser shows. Of an animation only the first frame is left.
-- Lossless WebP of more than 1 MB is replaced by WebP of quality 90, which looks the same and is a fraction of the size. That goes for the WebP an earlier run made too.
-- Art with more than one file, such as a JPEG and a PNG, becomes one WebP, of the largest of them.
-- Other art stays as it is, so another run has nothing left to do.
-
-With `SHRINK_ONLY` a run does only this, and then updates the album folders. It still reads the music file, for where those are.
-
-The files that are replaced are kept in `REPLACED_FOLDER` by the same name, to compare. They are never removed. Keep that folder outside `ART_FOLDER`.
-
-A `cover.*` in an album folder that is an exact copy of the old art is replaced along with it; any other cover is left alone.
-
-## Unused art
-
-With `REMOVE_UNUSED` a run moves the art of artists and albums that are no longer in the music file from `ART_FOLDER` to `REMOVED_FOLDER`, after the downloads. Nothing is deleted from that folder: to get art back, move it to `ART_FOLDER` again. To free the space, empty the folder yourself.
-
-- Art of an album that got an MBID later, and was named after its key before, is moved when there is art by that MBID.
-- Only files named after an MBID or a key (16 hex characters) are moved. Any other file in `ART_FOLDER` is left alone.
-- The thumbnails of art that is not used are deleted, as `THUMBNAILS` can make them again.
-- With a music file without albums or artists, nothing is moved.
-- A `cover.*` in an album folder is left alone.
-
-To only clean up, set `SKIPARTISTS` and `SKIPALBUMS` too. The album folders are still updated then.
-
-## Thumbnails
-
-With `THUMBNAILS` a run ends with making a small version of the art of every artist and album in the music file, in the folder `400` in `ART_FOLDER`: `400/<name of the art>.webp`. The art itself stays as it is.
-
-- A thumbnail is a square WebP of 400 by 400 pixels, or as large as the shortest side of the art when that is less.
-- Art that is not square is cut: a cover around its middle, a photo of an artist around the part that stands out most.
-- An artist or album that has no MBID in the music file any more, but had one in an earlier run, gets one of its art by that MBID.
-- A run only makes the thumbnails that are missing, or older than their art. Art that was replaced gets a new one.
-- Art with more than one file, such as a JPEG and a PNG, gets none until `SHRINK_ART` makes it one.
-
-To make only the thumbnails, set `SKIPARTISTS` and `SKIPALBUMS` too. The album folders are still updated then.
 
 ## Output
 
@@ -130,6 +69,13 @@ pnpm test
 ```
 
 The tests use `node --test` and the format 2 sample in `test/node-music.v2.json`.
+
+## Documentation
+
+| Document                           | What it covers                                                      |
+| ---------------------------------- | ------------------------------------------------------------------- |
+| [How art is kept](docs/ART.md)     | Replacing small art, shrinking large art, unused art and thumbnails |
+| [Performance](docs/PERFORMANCE.md) | What runs at once, and how providers are spared                     |
 
 ## Credits
 
