@@ -1,6 +1,7 @@
 # Plan: read format 2 of the music file
 
-Status: implemented; release (2.0.0) pending. Part of the move to format 2 described in scanner.py's
+Status: done, released in 2.0.0. Kept for the reasons behind it; the
+[README](README.md) describes how it works now. Part of the move to format 2 described in scanner.py's
 `fileformat-plan.md`; scanner.py 3.0.0 writes format 2 already.
 
 ## Why
@@ -14,7 +15,8 @@ knows it, and the folder of each album.
 
 art-downloader stays a reader: no MusicBrainz lookups (gone since commit
 61b160b) and no writes to the music file (gone since commit db3916a). The
-scanner owns the IDs and looks up missing ones after every scan.
+scanner owns the IDs and looks up missing ones after every scan. (Since 2.5.0
+`pnpm mbid` can look one up by hand; a run still doesn't.)
 
 ## Format 2, the parts art-downloader uses
 

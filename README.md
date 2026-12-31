@@ -6,13 +6,33 @@ art-downloader 2 does not read format 1 (`node-music.json`, written by scanner.p
 
 ## Contents
 
+- [Getting started](#getting-started)
 - [Config](#config)
 - [Options](#options)
 - [Looking up an MBID](#looking-up-an-mbid)
 - [Output](#output)
+- [Album folders](#album-folders)
 - [Tests](#tests)
 - [Documentation](#documentation)
 - [Credits](#credits)
+
+## Getting started
+
+You need [Node.js](https://nodejs.org/) 26 and [pnpm](https://pnpm.io/) 12.
+
+```sh
+git clone https://github.com/lucienimmink/art-downloader.git
+cd art-downloader
+pnpm install
+```
+
+Make a file `.env` in that folder, with at least your API keys, `MUSIC_FILE` and `SOURCE_BASE`; see [Config](#config). Then start a run:
+
+```sh
+pnpm start
+```
+
+A run looks for the art that is missing, downloads it, and puts a cover in the album folders. Run it again after each scan of your music: art that is there already is not downloaded again.
 
 ## Config
 
@@ -25,7 +45,7 @@ The following variables should be set in `.env`:
 - `REPLACED_FOLDER`: _optional_ where `SHRINK_ART` keeps the files it replaces; defaults to `OUTPUT_FOLDER/replaced/`.
 - `REMOVED_FOLDER`: _optional_ where `REMOVE_UNUSED` puts the art it removes; defaults to `OUTPUT_FOLDER/removed/`.
 - `MUSIC_FILE`: _optional_ full path to your format 2 [music file](https://github.com/lucienimmink/scanner.py), written by scanner.py 3 or later; defaults to `src/node-music.v2.json`.
-- `SOURCE_BASE`: _optional_ the music folder the scanner scanned; the `folder` of each album in `MUSIC_FILE` is relative to it. Used when writing `cover.*` to the album folders.
+- `SOURCE_BASE`: the music folder the scanner scanned; the `folder` of each album in `MUSIC_FILE` is relative to it. Needed to write `cover.*` to the [album folders](#album-folders).
 - `ART_DOWNLOADER_CONCURRENCY`: _optional_ maximum number of tasks processed concurrently. Must be a positive integer. The default is `8`. Lower values reduce provider and system load; higher values can speed up network-bound work but may trigger provider limits.
 
 Example:
@@ -45,11 +65,14 @@ Add any of these to your `.env` file any value will do
 - `SHRINK_ONLY` do only that: nothing is looked up or downloaded.
 - `REMOVE_UNUSED` move art that no artist or album in the music file uses to `REMOVED_FOLDER`. See [Unused art](docs/ART.md#unused-art).
 - `THUMBNAILS` also make a version of 400 by 400 pixels of all art. See [Thumbnails](docs/ART.md#thumbnails).
+- `WRITE_SOURCE` only put covers in the album folders: nothing is looked up or downloaded. See [Album folders](#album-folders).
 - `PRINT_ARTISTS_WITHOUT_ART` will print a list of all artists and their MBID for which no art is found.
 - `PRINT_ARTISTS` will print a list of all artists and their MBID.
 - `PRINT_ALBUMS` will print a list of all albums and the URL to the source of the art
 - `PRINT_ALBUMS_WITHOUT_ART` will print a list of all albums that have no source for their MBID
 - `DAEMON_MODE` output minimal progress to output folder in the file `status.json`
+
+The `PRINT_` options print what an earlier run found, and do nothing else.
 
 > Tip: you can export the output of `PRINT_ARTISTS` and `PRINT_ALBUMS` to a file. For example: `pnpm start > albums.txt`
 
@@ -75,6 +98,12 @@ The output files are stored in `OUTPUT_FOLDER`, or `./output` if `OUTPUT_FOLDER`
 - `artists.json` a map of all cached artist <> MBID pairs found. This is used to speed up the process the next time you run the application.
 - `albums.json` a map of all cached albums (`album artist|||title`) <> `{MBID, URL}` pairs found. For an album without an MBID, the URL of the art found by name is kept with `mbid: ""`, so a later run doesn't search again.
 - `artists-without-art.json` a map of all artists <> MBID for which no art could be found, neither cached nor online, including artists without an MBID. You can use the MBID to save your art for example.
+- `albums-without-art.json` the same for albums.
+- `status.json` the progress of a run with `DAEMON_MODE`. It ends with `{"status":"done"}`, or with `"status":"error"` and the message when the music file can't be read.
+
+## Album folders
+
+Every run ends with the album folders: the art of an album is copied to its folder as `cover.*`, unless there is a cover of that file type already. A cover of your own is never overwritten. This needs write access to the music folder. Without `SOURCE_BASE` the run stops here with exit code 1; the art itself has been downloaded by then. Folders that are not found are reported and skipped.
 
 ## Tests
 
