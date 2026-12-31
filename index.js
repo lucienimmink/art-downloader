@@ -6,6 +6,7 @@ import {
   readOutputfile,
 } from './modules/read.js';
 import { printTable } from './modules/print.js';
+import { printMbid } from './modules/mbid.js';
 import timeSpan from './modules/hms.js';
 import { artIds, handle } from './modules/helpers.js';
 import { removeUnusedArt } from './modules/removeUnused.js';
@@ -33,6 +34,11 @@ const {
   SHRINK_ONLY,
   THUMBNAILS,
 } = process.env;
+
+// `pnpm mbid <artist> [album]` only looks up an MBID
+if (process.argv[2] === 'mbid') {
+  process.exit(await printMbid(process.argv.slice(3)));
+}
 
 const loadMusic = async () => {
   try {

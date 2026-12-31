@@ -19,6 +19,7 @@
     "format": "pnpm run format:prettier",
     "dev": "node --env-file=.env index.js",
     "start": "node --env-file=.env index.js",
+    "mbid": "node --env-file-if-exists=.env index.js mbid",
     "postversion": "git push --follow-tags",
     "prepare": "husky"
   },

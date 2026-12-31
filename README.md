@@ -1,6 +1,6 @@
 # Art-downloader
 
-Download artist and album art based on their [MBID](https://musicbrainz.org/). This Node.js program reads the music file written by [scanner.py](https://github.com/lucienimmink/scanner.py) 3 or later (format 2, `node-music.v2.json`), as used by [JSMusicDB](https://www.jsmusicdb.com). MBIDs are the `mbid` of each artist and album in the music file; this program does not look them up and never writes to the music file. For each artist and album with an MBID, providers such as [fanart](https://fanart.tv/) and [Deezer](https://www.deezer.com/) are queried to find art. Albums without an MBID get art by name from Deezer and Last.fm. Artists without an MBID are skipped.
+Download artist and album art based on their [MBID](https://musicbrainz.org/). This Node.js program reads the music file written by [scanner.py](https://github.com/lucienimmink/scanner.py) 3 or later (format 2, `node-music.v2.json`), as used by [JSMusicDB](https://www.jsmusicdb.com). MBIDs are the `mbid` of each artist and album in the music file; a run does not look them up, and never writes to the music file. To look one up yourself, see [Looking up an MBID](#looking-up-an-mbid). For each artist and album with an MBID, providers such as [fanart](https://fanart.tv/) and [Deezer](https://www.deezer.com/) are queried to find art. Albums without an MBID get art by name from Deezer and Last.fm. Artists without an MBID are skipped.
 
 art-downloader 2 does not read format 1 (`node-music.json`, written by scanner.py 2 and earlier); it stops with a message when given one.
 
@@ -8,6 +8,7 @@ art-downloader 2 does not read format 1 (`node-music.json`, written by scanner.p
 
 - [Config](#config)
 - [Options](#options)
+- [Looking up an MBID](#looking-up-an-mbid)
 - [Output](#output)
 - [Tests](#tests)
 - [Documentation](#documentation)
@@ -51,6 +52,19 @@ Add any of these to your `.env` file any value will do
 - `DAEMON_MODE` output minimal progress to output folder in the file `status.json`
 
 > Tip: you can export the output of `PRINT_ARTISTS` and `PRINT_ALBUMS` to a file. For example: `pnpm start > albums.txt`
+
+## Looking up an MBID
+
+```sh
+pnpm mbid "The Gathering"
+pnpm mbid "The Gathering" Afterwords
+```
+
+The first gives the MBID of an artist, the second that of an album. Put quotes around a name of more than one word. Case, accents and a leading _The_ do not matter, and a part of the name will do.
+
+It looks in your music file first: art is named after the MBID there. For an album without one, it shows the name its art has instead. What is not in the music file, or has no MBID there, is searched at MusicBrainz, which shows up to 10 matches. For an album those are its editions, each with an MBID of its own.
+
+Nothing is downloaded or written. The exit code is 0 when there is an MBID, and 1 when there is none.
 
 ## Output
 
