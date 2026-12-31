@@ -1,6 +1,6 @@
 {
   "name": "@addasoft/art-downloader",
-  "version": "2.4.2",
+  "version": "2.5.0",
   "description": "download artist and album art based on the MBID",
   "main": "index.js",
   "files": [
