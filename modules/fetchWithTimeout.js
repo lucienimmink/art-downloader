@@ -1,5 +1,10 @@
 const hostLimiters = new Map();
 
+// milliseconds between two requests to a host
+const INTERVAL = 100;
+// iTunes allows about 20 calls a minute
+const INTERVALS = { 'itunes.apple.com': 3000 };
+
 const waitForHost = async resource => {
   let host;
   try {
@@ -8,7 +13,7 @@ const waitForHost = async resource => {
     return;
   }
 
-  const interval = 100;
+  const interval = INTERVALS[host] ?? INTERVAL;
   const limiter = hostLimiters.get(host) || {
     tail: Promise.resolve(),
     nextRequestAt: 0,

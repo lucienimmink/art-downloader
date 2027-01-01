@@ -1,5 +1,6 @@
 import { fetchArt as coverartarchive } from './coverartarchive.js';
 import { fetchArt as deezer } from './deezer.js';
+import { fetchArt as itunes } from './itunes.js';
 import { fetchArt as lastfm } from './lastfm.js';
 
 const config = [
@@ -12,6 +13,10 @@ const config = [
   },
   {
     provider: lastfm,
+  },
+  {
+    // last, as it takes few calls
+    provider: itunes,
   },
 ];
 

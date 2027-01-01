@@ -13,7 +13,7 @@ export const USAGE = `Usage: pnpm mbid <artist> [album]
   pnpm mbid "The Gathering" Afterwords`;
 
 // a name to compare by: without case, accents, punctuation or a leading The
-const plain = (name = '') =>
+export const plain = (name = '') =>
   name
     .normalize('NFKD')
     .toLowerCase()

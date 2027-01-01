@@ -1,6 +1,6 @@
 # Art-downloader
 
-Download artist and album art based on their [MBID](https://musicbrainz.org/). This Node.js program reads the music file written by [scanner.py](https://github.com/lucienimmink/scanner.py) 3 or later (format 2, `node-music.v2.json`), as used by [JSMusicDB](https://www.jsmusicdb.com). MBIDs are the `mbid` of each artist and album in the music file; a run does not look them up, and never writes to the music file. To look one up yourself, see [Looking up an MBID](#looking-up-an-mbid). For each artist and album with an MBID, providers such as [fanart](https://fanart.tv/) and [Deezer](https://www.deezer.com/) are queried to find art. Albums without an MBID get art by name from Deezer and Last.fm. Artists without an MBID are skipped.
+Download artist and album art based on their [MBID](https://musicbrainz.org/). This Node.js program reads the music file written by [scanner.py](https://github.com/lucienimmink/scanner.py) 3 or later (format 2, `node-music.v2.json`), as used by [JSMusicDB](https://www.jsmusicdb.com). MBIDs are the `mbid` of each artist and album in the music file; a run does not look them up, and never writes to the music file. To look one up yourself, see [Looking up an MBID](#looking-up-an-mbid). For each artist and album with an MBID, providers such as [fanart](https://fanart.tv/) and [Deezer](https://www.deezer.com/) are queried to find art. Albums without an MBID get art by name from Deezer, Last.fm and iTunes. Artists without an MBID are skipped.
 
 art-downloader 2 does not read format 1 (`node-music.json`, written by scanner.py 2 and earlier); it stops with a message when given one.
 
@@ -133,6 +133,7 @@ The art comes from these services:
 - [Cover Art Archive](https://coverartarchive.org/): album art
 - [Deezer](https://www.deezer.com/): album and artist art
 - [Fanart.tv](https://fanart.tv/): artist art
+- [iTunes](https://www.apple.com/itunes/): album art
 - [Last.fm](https://www.last.fm/): album art
 
 The MBIDs that identify artists and albums come from [MusicBrainz](https://musicbrainz.org/).

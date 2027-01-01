@@ -156,7 +156,7 @@ export const getArtForAlbums = async (
           fetch++;
         } else {
           try {
-            // without an ID only Deezer and Last.fm can search by name
+            // without an ID only Deezer, Last.fm and iTunes can search by name
             const url = await fetchArtForAlbum({ artist, album });
             mBIDToUrlMapForAlbums.set(albumKey, url);
             foundByName.set(key, url);
